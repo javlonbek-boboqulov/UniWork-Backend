@@ -1,0 +1,55 @@
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field
+from app.models.task import TaskCategory, TaskStatus
+from app.models.application import ApplicationStatus
+
+
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=4, max_length=180)
+    description: str = Field(min_length=20, max_length=10000)
+    category: TaskCategory = TaskCategory.other
+    skills_required: str | None = Field(default=None, max_length=1000)
+    budget_usd: int = Field(gt=0, le=1000000)
+    estimated_days: int = Field(default=7, gt=0, le=365)
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=4, max_length=180)
+    description: str | None = Field(default=None, min_length=20, max_length=10000)
+    category: TaskCategory | None = None
+    skills_required: str | None = Field(default=None, max_length=1000)
+    budget_usd: int | None = Field(default=None, gt=0, le=1000000)
+    estimated_days: int | None = Field(default=None, gt=0, le=365)
+    status: TaskStatus | None = None
+
+
+class TaskPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    company_id: int
+    title: str
+    description: str
+    category: TaskCategory
+    skills_required: str | None
+    budget_usd: int
+    estimated_days: int
+    status: TaskStatus
+    created_at: datetime
+
+
+class ApplicationCreate(BaseModel):
+    cover_letter: str | None = Field(default=None, max_length=5000)
+
+
+class ApplicationStatusUpdate(BaseModel):
+    status: ApplicationStatus
+
+
+class ApplicationPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    task_id: int
+    student_id: int
+    cover_letter: str | None
+    status: ApplicationStatus
+    created_at: datetime

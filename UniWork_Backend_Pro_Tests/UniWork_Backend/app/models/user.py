@@ -1,0 +1,29 @@
+from datetime import datetime
+from sqlalchemy import Boolean, DateTime, Enum, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.db.session import Base
+import enum
+
+
+class UserRole(str, enum.Enum):
+    student = "student"
+    company = "company"
+    admin = "admin"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False, default=UserRole.student)
+    bio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    skills: Mapped[str | None] = mapped_column(Text, nullable=True, comment="Comma-separated skills for MVP")
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    posted_tasks = relationship("Task", back_populates="company", cascade="all, delete-orphan")
+    applications = relationship("TaskApplication", back_populates="student", cascade="all, delete-orphan")
