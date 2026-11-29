@@ -1,120 +1,174 @@
-# UniWork – Full-Stack Job Platform
+# UniWork
 
-UniWork is a full-stack job platform designed to connect students with companies. It helps students discover job opportunities, apply for tasks, and develop their professional careers.
+**UniWork** is a student-to-company task marketplace built to help students discover practical opportunities and help companies publish tasks and review applications.
 
-## 🚀 Technologies
+> Current project status: actively developed. The repository contains a FastAPI backend, a React + TypeScript frontend, database models, API routes, migrations, and automated tests.
 
-### Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- MySQL
-- Pydantic
-- JWT Authentication
+## Tech stack
 
-### Frontend
-- React
-- TypeScript
-- Vite
-- CSS
+| Area | Technologies |
+|---|---|
+| Backend | Python, FastAPI, Pydantic |
+| Database | MySQL, SQLAlchemy, PyMySQL |
+| Authentication | JWT, password hashing |
+| Migrations | Alembic |
+| Frontend | React, TypeScript, Vite |
+| Testing | Pytest, HTTPX |
 
-## ✨ Features
+## Core functionality
 
 - User registration and authentication
-- Student and company roles
-- Job and task management
-- Application management
+- Student and company user roles
 - User profile management
-- Secure password hashing
-- RESTful API
+- Task creation and task browsing
+- Application submission and management
+- Skill-based task matching with a transparent match score
+- Health endpoint for checking API/database connectivity
 
-## 📁 Project Structure
+## Repository structure
 
 ```text
-UniWork_Backend/
-├── app/
-│   ├── api/
-│   │   └── routes/
-│   ├── core/
-│   ├── db/
-│   ├── models/
-│   ├── schemas/
-│   ├── services/
-│   └── main.py
-├── frontend/
-├── migrations/
-├── scripts/
-├── tests/
-├── requirements.txt
-├── .env.example
-├── .gitignore
+UniWork-Backend/
+├── UniWork_Backend/
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── routes/       # Auth, users, tasks, applications
+│   │   ├── core/             # Settings and security utilities
+│   │   ├── db/               # SQLAlchemy database setup
+│   │   ├── models/           # Database models
+│   │   ├── schemas/          # Pydantic schemas
+│   │   ├── services/         # Skill matching logic
+│   │   └── main.py           # FastAPI application
+│   ├── frontend/             # React + TypeScript application
+│   ├── migrations/           # Alembic migrations
+│   ├── scripts/              # Database helper scripts
+│   ├── tests/                # Automated backend tests
+│   ├── .env.example
+│   └── requirements.txt
 └── README.md
 ```
 
-## ⚙️ Installation
+## Getting started
+
+### Prerequisites
+
+- Python 3.10+
+- MySQL
+- Node.js and npm (for the frontend)
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/javlonbek-boboqulov/UniWork-Backend.git
-cd UniWork-Backend
+cd UniWork-Backend/UniWork_Backend
 ```
 
-### 2. Create virtual environment
+### 2. Configure the backend
 
-```bash
-python -m venv .venv
-```
+Create and activate a virtual environment:
 
-### 3. Activate environment
-
-Windows:
-
+**Windows PowerShell**
 ```powershell
+python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-### 4. Install dependencies
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment
+Create a local environment file from the example:
 
-Create your `.env` file using `.env.example` and configure your database credentials.
+**Windows PowerShell**
+```powershell
+Copy-Item .env.example .env
+```
 
-### 6. Run the backend
+**macOS / Linux**
+```bash
+cp .env.example .env
+```
+
+Update `.env` with your own MySQL database name, username, password, and a strong random `SECRET_KEY`. Create the database before starting the API.
+
+### 3. Run the backend
+
+From the `UniWork_Backend` directory:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-## 📖 API Documentation
+The API will be available at:
 
-After starting the backend, open:
-
+- API root: http://127.0.0.1:8000/
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
+- Health check: http://127.0.0.1:8000/health
 
-## 🧪 Testing
+### 4. Run the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Vite will print the local development URL in the terminal.
+
+## API areas
+
+The API is versioned under `/api/v1` and is organized into these route groups:
+
+- `/auth` — registration and authentication
+- `/users` — user profiles
+- `/tasks` — task marketplace
+- `/applications` — task applications
+
+For the exact request schemas and available operations, run the backend and explore the interactive Swagger documentation at `/docs`.
+
+## Skill matching
+
+The matching service normalizes common skill aliases, compares student skills with task requirements, and returns:
+
+- Match score (0–100)
+- Matched skills
+- Missing skills
+- A short explanation of the result
+
+This is a rule-based skill-coverage score, not an AI-generated prediction.
+
+## Tests
+
+From the `UniWork_Backend` directory:
 
 ```bash
 python -m pytest -q
 ```
 
-## 🔐 Security
+## Security notes
 
-- Password hashing
-- Environment-based configuration
-- Role-based access control
+- Keep your real `.env` file out of version control.
+- Use a unique, randomly generated `SECRET_KEY` outside local development.
+- Never commit database passwords, API tokens, or private keys.
+- Use migrations deliberately when changing the database schema.
 
-## 👨‍💻 Author
+## Author
 
 **Javlonbek Boboqulov**
 
-GitHub: https://github.com/javlonbek-boboqulov
+- GitHub: [@javlonbek-boboqulov](https://github.com/javlonbek-boboqulov)
 
 ---
 
-*UniWork – Connecting Students with Opportunities.*
+*UniWork — connecting students with practical opportunities.*
