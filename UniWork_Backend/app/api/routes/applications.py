@@ -7,6 +7,13 @@ from app.models.application import TaskApplication, ApplicationStatus
 from app.models.task import Task, TaskStatus
 from app.models.user import User, UserRole
 from app.schemas.task import ApplicationCreate, ApplicationPublic, ApplicationStatusUpdate
+from app.services.application_workflow import (
+    ApplicationNotFound,
+    TransitionConflict,
+    TransitionForbidden,
+    WorkflowError,
+    change_application_status,
+)
 
 router = APIRouter()
 
@@ -20,7 +27,16 @@ def apply_to_task(
 ):
     if current_user.role != UserRole.student:
         raise HTTPException(status_code=403, detail="Topshiriqqa faqat talaba ariza bera oladi.")
-    task = db.get(Task, task_id)
+    # Shared lock (MySQL: FOR SHARE). Several students may apply at the same
+    # time, because shared locks do not block each other, but an accept holds
+    # an exclusive FOR UPDATE lock on this row, so an application cannot slip
+    # in while the task is being moved to in_progress. No-op on SQLite.
+    task = db.scalars(
+        select(Task)
+        .where(Task.id == task_id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    ).one_or_none()
     if not task:
         raise HTTPException(status_code=404, detail="Topshiriq topilmadi.")
     if task.status != TaskStatus.open:
@@ -80,6 +96,25 @@ def task_applications(
     return db.scalars(query).all()
 
 
+WORKFLOW_HTTP_STATUS = {
+    ApplicationNotFound: 404,
+    TransitionForbidden: 403,
+    TransitionConflict: 409,
+}
+
+
+def _apply_transition(
+    db: Session,
+    application_id: int,
+    target: ApplicationStatus,
+    user: User,
+) -> TaskApplication:
+    try:
+        return change_application_status(db, application_id, target, user)
+    except WorkflowError as exc:
+        raise HTTPException(status_code=WORKFLOW_HTTP_STATUS[type(exc)], detail=exc.message)
+
+
 @router.patch("/{application_id}/status", response_model=ApplicationPublic)
 def update_application_status(
     application_id: int,
@@ -87,16 +122,15 @@ def update_application_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = db.get(TaskApplication, application_id)
-    if not application:
-        raise HTTPException(status_code=404, detail="Ariza topilmadi.")
-    task = db.get(Task, application.task_id)
-    if current_user.role != UserRole.admin and (not task or task.company_id != current_user.id):
-        raise HTTPException(status_code=403, detail="Faqat topshiriq egasi ariza holatini o'zgartirishi mumkin.")
-    if current_user.role == UserRole.student:
-        raise HTTPException(status_code=403, detail="Talaba ariza holatini o'zgartira olmaydi.")
-    application.status = payload.status
-    db.add(application)
-    db.commit()
-    db.refresh(application)
-    return application
+    """Accept or reject (task owner or admin); withdraw (applicant)."""
+    return _apply_transition(db, application_id, payload.status, current_user)
+
+
+@router.post("/{application_id}/withdraw", response_model=ApplicationPublic)
+def withdraw_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Withdraw a pending application. Only its applicant may do this."""
+    return _apply_transition(db, application_id, ApplicationStatus.withdrawn, current_user)

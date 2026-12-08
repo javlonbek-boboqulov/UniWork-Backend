@@ -99,9 +99,35 @@ cp .env.example .env
 
 Update `.env` with your own MySQL database name, username, password, and a strong random `SECRET_KEY`. Create the database before starting the API.
 
+Generate a `SECRET_KEY` with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+`APP_ENV` must be exactly `development`, `test` or `production`. Any other value (for example `prod` or `Production`) stops the app with a validation error.
+
+With `APP_ENV=production` the app refuses to start if `SECRET_KEY`:
+
+- is the built-in default,
+- contains a placeholder fragment such as `replace`, `change-me`, `changeme`, `your-secret` or `example` (case-insensitive), which includes the value in `.env.example`,
+- or is shorter than 32 characters.
+
+The error explains the reason and how to generate a key, but never prints the key. In `development` and `test` the same problems only produce a warning.
+
+Alembic also refuses to run in production with a weak key, because `migrations/env.py` imports the application settings. This is deliberate (fail fast): fix `SECRET_KEY` before running `alembic upgrade head`.
+
 ### 3. Run the backend
 
-From the `UniWork_Backend` directory:
+From the `UniWork_Backend` directory, create or update the database schema with Alembic (the API does not create tables on startup):
+
+```bash
+alembic upgrade head
+```
+
+If your database was created by an older version of this project that built tables automatically and has no `alembic_version` table, mark it as up to date once instead of upgrading: `alembic stamp head`. Use this only when the existing tables already match the models.
+
+Then start the API:
 
 ```bash
 uvicorn app.main:app --reload
@@ -156,10 +182,31 @@ From the `UniWork_Backend` directory:
 python -m pytest -q
 ```
 
+This runs against a disposable SQLite database and skips the MySQL tests.
+
+### MySQL concurrency tests
+
+SQLite ignores `SELECT ... FOR UPDATE`, so the test that two simultaneous accepts on one task cannot both succeed runs only against a real MySQL database:
+
+```bash
+python -m pytest -m mysql
+```
+
+One-time setup:
+
+1. As a MySQL administrator, run [`scripts/create_test_database.sql`](UniWork_Backend/scripts/create_test_database.sql) after replacing `CHANGE_THIS_PASSWORD`. It creates the `uniwork_test` database and a `uniwork_test_user` that has rights **only** on `uniwork_test`.
+2. Add the URL to `.env` (or set it as an environment variable):
+
+   ```
+   TEST_MYSQL_URL=mysql+pymysql://uniwork_test_user:YOUR_PASSWORD@127.0.0.1:3306/uniwork_test?charset=utf8mb4
+   ```
+
+The test builds the schema with `alembic upgrade head` and deletes the rows it created when it finishes. It is skipped when `TEST_MYSQL_URL` is not set. It refuses to run, without connecting, when the database name is not `uniwork_test`, so it can never touch `uniwork_db`. The password is never printed.
+
 ## Security notes
 
 - Keep your real `.env` file out of version control.
-- Use a unique, randomly generated `SECRET_KEY` outside local development.
+- Use a unique, randomly generated `SECRET_KEY` outside local development; with `APP_ENV=production` a default, placeholder or short key stops the app (see setup above).
 - Never commit database passwords, API tokens, or private keys.
 - Use migrations deliberately when changing the database schema.
 

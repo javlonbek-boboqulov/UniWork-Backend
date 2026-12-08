@@ -20,8 +20,8 @@ def create_access_token(subject: str) -> str:
         minutes=settings.access_token_expire_minutes
     )
     payload = {"sub": subject, "exp": expires, "iat": datetime.now(timezone.utc)}
-    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+    return jwt.encode(payload, settings.secret_key.get_secret_value(), algorithm=ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+    return jwt.decode(token, settings.secret_key.get_secret_value(), algorithms=[ALGORITHM])
