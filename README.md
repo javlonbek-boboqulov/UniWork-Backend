@@ -182,6 +182,27 @@ From the `UniWork_Backend` directory:
 python -m pytest -q
 ```
 
+This runs against a disposable SQLite database and skips the MySQL tests.
+
+### MySQL concurrency tests
+
+SQLite ignores `SELECT ... FOR UPDATE`, so the test that two simultaneous accepts on one task cannot both succeed runs only against a real MySQL database:
+
+```bash
+python -m pytest -m mysql
+```
+
+One-time setup:
+
+1. As a MySQL administrator, run [`scripts/create_test_database.sql`](UniWork_Backend/scripts/create_test_database.sql) after replacing `CHANGE_THIS_PASSWORD`. It creates the `uniwork_test` database and a `uniwork_test_user` that has rights **only** on `uniwork_test`.
+2. Add the URL to `.env` (or set it as an environment variable):
+
+   ```
+   TEST_MYSQL_URL=mysql+pymysql://uniwork_test_user:YOUR_PASSWORD@127.0.0.1:3306/uniwork_test?charset=utf8mb4
+   ```
+
+The test builds the schema with `alembic upgrade head` and deletes the rows it created when it finishes. It is skipped when `TEST_MYSQL_URL` is not set. It refuses to run, without connecting, when the database name is not `uniwork_test`, so it can never touch `uniwork_db`. The password is never printed.
+
 ## Security notes
 
 - Keep your real `.env` file out of version control.
