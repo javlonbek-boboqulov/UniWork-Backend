@@ -163,6 +163,26 @@ The API is versioned under `/api/v1` and is organized into these route groups:
 
 For the exact request schemas and available operations, run the backend and explore the interactive Swagger documentation at `/docs`.
 
+### Task and application status
+
+Statuses change only through dedicated endpoints that enforce a state machine. `PATCH /tasks/{id}` edits task details only, and a request that includes `status` (or any unknown field) is rejected with `422`.
+
+| Action | Endpoint | Who | Allowed from |
+|---|---|---|---|
+| Accept / reject an application | `PATCH /applications/{id}/status` | task owner or admin | `pending` |
+| Withdraw an application | `POST /applications/{id}/withdraw` | the applicant | `pending` |
+| Complete a task | `POST /tasks/{id}/complete` | task owner or admin | `in_progress` |
+| Cancel a task | `POST /tasks/{id}/cancel` | task owner or admin | `open`, `in_progress` |
+| Delete a task | `DELETE /tasks/{id}` | task owner or admin | no accepted application |
+
+- Accepting an application is the only way a task moves from `open` to `in_progress`. It also rejects the task's other pending applications.
+- Cancelling a task rejects its pending applications. An accepted application stays `accepted`, because it records who was hired.
+- `accepted`, `rejected` and `withdrawn` applications, and `completed` and `cancelled` tasks, are final.
+- A task with an accepted application cannot be deleted, because deleting it would also remove that application. Cancel the task instead.
+- A user without permission gets `403`. A request that conflicts with the current state gets `409`: an invalid transition, applying to a task that is not open, or applying twice to the same task.
+
+Every status change locks the task row first (`SELECT ... FOR UPDATE` on MySQL), so concurrent accepts, cancels and deletes on one task run one after another and cannot deadlock.
+
 ## Skill matching
 
 The matching service normalizes common skill aliases, compares student skills with task requirements, and returns:
@@ -202,6 +222,11 @@ One-time setup:
    ```
 
 The test builds the schema with `alembic upgrade head` and deletes the rows it created when it finishes. It is skipped when `TEST_MYSQL_URL` is not set. It refuses to run, without connecting, when the database name is not `uniwork_test`, so it can never touch `uniwork_db`. The password is never printed.
+
+## Known issues and follow-ups
+
+- **Frontend counts accepted applications on cancelled tasks as active.** `frontend/src/pages/Earnings.tsx` and `frontend/src/pages/Dashboard.tsx` count every application with `status === "accepted"`. Since an accepted application stays `accepted` when its task is cancelled, both pages should count `app.status === "accepted" && app.task.status !== "cancelled"`.
+- **Completed and cancelled tasks can still be edited.** `PATCH /tasks/{id}` can still change the title, description, budget and other details of a finished task. Whether to forbid this is still to be decided.
 
 ## Security notes
 
