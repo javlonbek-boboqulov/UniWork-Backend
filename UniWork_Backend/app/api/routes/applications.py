@@ -43,7 +43,7 @@ def apply_to_task(
     if not task:
         raise HTTPException(status_code=404, detail="Topshiriq topilmadi.")
     if task.status != TaskStatus.open:
-        raise HTTPException(status_code=400, detail="Bu topshiriq hozir arizalar uchun ochiq emas.")
+        raise HTTPException(status_code=409, detail="Bu topshiriq hozir arizalar uchun ochiq emas.")
     if _has_applied(db, task_id, current_user.id):
         raise HTTPException(status_code=409, detail=DUPLICATE_APPLICATION_MESSAGE)
     application = TaskApplication(

@@ -138,12 +138,19 @@ def test_unknown_application_is_404(client):
     assert set_status(client, student, 999_999, "accepted").status_code == 404
 
 
-def test_cannot_apply_after_accept(client, setup):
+@pytest.mark.parametrize("close", ["accept", "complete", "cancel"])
+def test_cannot_apply_to_closed_task(client, setup, close):
+    """A task that is no longer open is a state conflict: 409, like the other
+    state conflicts in the API (it used to be 400)."""
     company, task_id, _, (a, _, _) = setup
-    assert set_status(client, company, a, "accepted").status_code == 200
+    if close in ("accept", "complete"):
+        assert set_status(client, company, a, "accepted").status_code == 200
+    if close != "accept":
+        assert client.post(f"/api/v1/tasks/{task_id}/{close}", headers=company).status_code == 200
     late_student, _ = register(client, "student")
     response = client.post(f"/api/v1/applications/tasks/{task_id}", headers=late_student, json={})
-    assert response.status_code == 400
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"] == "Bu topshiriq hozir arizalar uchun ochiq emas."
 
 
 def test_rules_use_state_read_after_lock_not_stale_session(client, setup):
