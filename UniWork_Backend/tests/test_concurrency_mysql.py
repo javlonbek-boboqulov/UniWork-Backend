@@ -185,3 +185,95 @@ def test_concurrent_accepts_only_one_wins(session_factory, scenario, monkeypatch
     assert all(
         s == ApplicationStatus.rejected for app_id, s in statuses.items() if app_id != winner
     )
+
+
+# --- Double apply: one student, one task, two simultaneous requests ---------
+
+@pytest.fixture
+def apply_scenario(session_factory):
+    """One open task and one student with no application yet. Removed afterwards."""
+    tag = uuid4().hex[:10]
+    with session_factory() as db:
+        company = User(
+            full_name="Apply race company", email=f"apply-company-{tag}@example.com",
+            password_hash="not-a-real-hash", role=UserRole.company, company_status="approved",
+        )
+        student = User(
+            full_name="Apply race student", email=f"apply-student-{tag}@example.com",
+            password_hash="not-a-real-hash", role=UserRole.student,
+        )
+        db.add_all([company, student])
+        db.flush()
+        task = Task(
+            company_id=company.id, title="Double apply task",
+            description="One student clicks apply twice.", budget_usd=100,
+        )
+        db.add(task)
+        db.commit()
+        ids = {"users": [company.id, student.id], "student": student.id, "task": task.id}
+    try:
+        yield ids
+    finally:
+        with session_factory() as db:
+            db.execute(delete(TaskApplication).where(TaskApplication.task_id == ids["task"]))
+            db.execute(delete(Task).where(Task.id == ids["task"]))
+            db.execute(delete(User).where(User.id.in_(ids["users"])))
+            db.commit()
+
+
+@pytest.mark.parametrize("mode", ["natural", "widened"])
+def test_concurrent_double_apply_one_201_one_409(session_factory, apply_scenario, monkeypatch, mode):
+    from fastapi.testclient import TestClient
+    from sqlalchemy import event
+
+    from app.core.security import create_access_token
+    from app.db.session import get_db
+    from app.main import app
+
+    def mysql_db():
+        db = session_factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, mysql_db)
+
+    def slow_insert(mapper, connection, target):
+        # Between the duplicate check and the INSERT: both requests pass the
+        # check before either has written its row.
+        time.sleep(WIDENED_DELAY_SECONDS)
+
+    if mode == "widened":
+        event.listen(TaskApplication, "before_insert", slow_insert)
+
+    headers = {"Authorization": f"Bearer {create_access_token(str(apply_scenario['student']))}"}
+    url = f"/api/v1/applications/tasks/{apply_scenario['task']}"
+    barrier = threading.Barrier(2, timeout=10)
+    codes: list[int | str] = []
+
+    def worker() -> None:
+        try:
+            client = TestClient(app, raise_server_exceptions=False)
+            barrier.wait()
+            codes.append(client.post(url, headers=headers, json={}).status_code)
+        except Exception as exc:
+            codes.append(f"error: {type(exc).__name__}: {str(exc)[:200]}")
+
+    try:
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(THREAD_TIMEOUT_SECONDS)
+        assert not any(thread.is_alive() for thread in threads), "a worker thread hung"
+    finally:
+        if event.contains(TaskApplication, "before_insert", slow_insert):
+            event.remove(TaskApplication, "before_insert", slow_insert)
+
+    assert sorted(codes, key=str) == [201, 409], codes
+    with session_factory() as db:
+        rows = db.scalars(
+            select(TaskApplication).where(TaskApplication.task_id == apply_scenario["task"])
+        ).all()
+    assert [row.student_id for row in rows] == [apply_scenario["student"]]

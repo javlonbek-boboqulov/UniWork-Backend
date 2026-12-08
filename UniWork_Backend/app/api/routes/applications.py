@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from app.api.deps import get_current_user
 from app.db.session import get_db
@@ -16,6 +17,8 @@ from app.services.application_workflow import (
 )
 
 router = APIRouter()
+
+DUPLICATE_APPLICATION_MESSAGE = "Siz bu topshiriqqa allaqachon ariza bergansiz."
 
 
 @router.post("/tasks/{task_id}", response_model=ApplicationPublic, status_code=status.HTTP_201_CREATED)
@@ -41,21 +44,38 @@ def apply_to_task(
         raise HTTPException(status_code=404, detail="Topshiriq topilmadi.")
     if task.status != TaskStatus.open:
         raise HTTPException(status_code=400, detail="Bu topshiriq hozir arizalar uchun ochiq emas.")
-    existing = db.scalar(select(TaskApplication).where(
-        TaskApplication.task_id == task_id,
-        TaskApplication.student_id == current_user.id,
-    ))
-    if existing:
-        raise HTTPException(status_code=409, detail="Siz bu topshiriqqa allaqachon ariza bergansiz.")
+    if _has_applied(db, task_id, current_user.id):
+        raise HTTPException(status_code=409, detail=DUPLICATE_APPLICATION_MESSAGE)
     application = TaskApplication(
         task_id=task_id,
         student_id=current_user.id,
         cover_letter=payload.cover_letter,
     )
     db.add(application)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # The check above is only a fast path for a friendly message. Two
+        # requests from the same student (a double click) can both pass it
+        # before either commits: a check-then-act race. The real guard is
+        # the database unique constraint uq_task_student_application; when
+        # it fires, the other request won, so answer 409 like the check
+        # would have. Any other integrity error is re-raised, not hidden.
+        db.rollback()
+        if _has_applied(db, task_id, current_user.id):
+            raise HTTPException(status_code=409, detail=DUPLICATE_APPLICATION_MESSAGE)
+        raise
     db.refresh(application)
     return application
+
+
+def _has_applied(db: Session, task_id: int, student_id: int) -> bool:
+    return db.scalar(
+        select(TaskApplication.id).where(
+            TaskApplication.task_id == task_id,
+            TaskApplication.student_id == student_id,
+        )
+    ) is not None
 
 
 @router.get("/mine", response_model=list[ApplicationPublic])
