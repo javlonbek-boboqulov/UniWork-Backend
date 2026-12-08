@@ -6,9 +6,12 @@ exceptions below into HTTP responses.
 """
 import enum
 
-from app.models.application import ApplicationStatus
-from app.models.task import TaskStatus
-from app.models.user import UserRole
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.models.application import ApplicationStatus, TaskApplication
+from app.models.task import Task, TaskStatus
+from app.models.user import User, UserRole
 
 
 class Actor(str, enum.Enum):
@@ -108,3 +111,72 @@ def check_transition(
 
     if target == ApplicationStatus.accepted and task_status != TaskStatus.open:
         raise TransitionConflict("Topshiriq ochiq emas, arizani qabul qilib bo'lmaydi.")
+
+
+def change_application_status(
+    db: Session,
+    application_id: int,
+    target: ApplicationStatus,
+    user: User,
+) -> TaskApplication:
+    """Apply a status change in one transaction, with row locks.
+
+    Lock order is always task row, then application row, for every status
+    change, so concurrent requests cannot deadlock on each other. Both rows
+    are re-read after locking (populate_existing) and the rules are checked
+    against that fresh state: if two requests accept different applications
+    of the same task at once, the second one waits for the first lock and
+    then sees the task is no longer open, so it gets a conflict.
+
+    FOR UPDATE is a no-op on SQLite; on MySQL it takes an exclusive lock.
+    """
+    try:
+        task_id = db.scalar(
+            select(TaskApplication.task_id).where(TaskApplication.id == application_id)
+        )
+        if task_id is None:
+            raise ApplicationNotFound("Ariza topilmadi.")
+
+        task = db.scalars(
+            select(Task)
+            .where(Task.id == task_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).one_or_none()
+        application = db.scalars(
+            select(TaskApplication)
+            .where(TaskApplication.id == application_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).one_or_none()
+        if task is None or application is None:
+            raise ApplicationNotFound("Ariza topilmadi.")
+
+        actor = resolve_actor(
+            user_id=user.id,
+            user_role=user.role,
+            task_company_id=task.company_id,
+            application_student_id=application.student_id,
+        )
+        check_transition(application.status, target, actor=actor, task_status=task.status)
+
+        application.status = target
+        if target == ApplicationStatus.accepted:
+            task.status = TaskStatus.in_progress
+            db.execute(
+                update(TaskApplication)
+                .where(
+                    TaskApplication.task_id == task.id,
+                    TaskApplication.id != application.id,
+                    TaskApplication.status == ApplicationStatus.pending,
+                )
+                .values(status=ApplicationStatus.rejected)
+            )
+        db.commit()
+    except Exception:
+        # Release the row locks and discard partial changes.
+        db.rollback()
+        raise
+
+    db.refresh(application)
+    return application
