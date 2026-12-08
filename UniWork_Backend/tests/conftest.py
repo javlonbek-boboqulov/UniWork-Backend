@@ -7,7 +7,13 @@ os.environ["DATABASE_URL"] = "sqlite:///./uniwork_test.db"
 os.environ["SECRET_KEY"] = "test-only-secret-key-not-for-production"
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "10"
 
-# Reset the disposable test database for each pytest process.
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+
+# Reset the disposable test database for each pytest process and build the
+# schema the same way production does: through the Alembic migrations
+# (migrations/env.py takes the URL from settings, i.e. DATABASE_URL above).
 test_db = Path("uniwork_test.db")
 if test_db.exists():
     test_db.unlink()
+command.upgrade(Config(str(Path(__file__).resolve().parent.parent / "alembic.ini")), "head")
