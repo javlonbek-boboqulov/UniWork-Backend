@@ -99,6 +99,24 @@ cp .env.example .env
 
 Update `.env` with your own MySQL database name, username, password, and a strong random `SECRET_KEY`. Create the database before starting the API.
 
+Generate a `SECRET_KEY` with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+`APP_ENV` must be exactly `development`, `test` or `production`. Any other value (for example `prod` or `Production`) stops the app with a validation error.
+
+With `APP_ENV=production` the app refuses to start if `SECRET_KEY`:
+
+- is the built-in default,
+- contains a placeholder fragment such as `replace`, `change-me`, `changeme`, `your-secret` or `example` (case-insensitive), which includes the value in `.env.example`,
+- or is shorter than 32 characters.
+
+The error explains the reason and how to generate a key, but never prints the key. In `development` and `test` the same problems only produce a warning.
+
+Alembic also refuses to run in production with a weak key, because `migrations/env.py` imports the application settings. This is deliberate (fail fast): fix `SECRET_KEY` before running `alembic upgrade head`.
+
 ### 3. Run the backend
 
 From the `UniWork_Backend` directory, create or update the database schema with Alembic (the API does not create tables on startup):
@@ -167,7 +185,7 @@ python -m pytest -q
 ## Security notes
 
 - Keep your real `.env` file out of version control.
-- Use a unique, randomly generated `SECRET_KEY` outside local development.
+- Use a unique, randomly generated `SECRET_KEY` outside local development; with `APP_ENV=production` a default, placeholder or short key stops the app (see setup above).
 - Never commit database passwords, API tokens, or private keys.
 - Use migrations deliberately when changing the database schema.
 
