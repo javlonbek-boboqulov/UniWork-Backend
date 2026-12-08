@@ -18,3 +18,17 @@ test_db = Path("uniwork_test.db")
 if test_db.exists():
     test_db.unlink()
 command.upgrade(Config(str(Path(__file__).resolve().parent.parent / "alembic.ini")), "head")
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def client():
+    """HTTP client for the app, bound to the SQLite test database above."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as test_client:
+        yield test_client

@@ -14,13 +14,18 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    # Status is not editable here: it changes only through the state machine
+    # (accepting an application, POST /tasks/{id}/complete or /cancel).
+    # Unknown fields, including "status", are rejected with 422 rather than
+    # silently ignored, so a client cannot believe a status change succeeded.
+    model_config = ConfigDict(extra="forbid")
+
     title: str | None = Field(default=None, min_length=4, max_length=180)
     description: str | None = Field(default=None, min_length=20, max_length=10000)
     category: TaskCategory | None = None
     skills_required: str | None = Field(default=None, max_length=1000)
     budget_usd: int | None = Field(default=None, gt=0, le=1000000)
     estimated_days: int | None = Field(default=None, gt=0, le=365)
-    status: TaskStatus | None = None
 
 
 class TaskPublic(BaseModel):
