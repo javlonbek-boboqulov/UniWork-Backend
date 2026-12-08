@@ -13,7 +13,13 @@ from app.schemas.task import (
     TaskUpdate,
     TaskMatchResult,
 )
+from app.services.application_workflow import (
+    TransitionConflict,
+    TransitionForbidden,
+    WorkflowError,
+)
 from app.services.matching import calculate_match, parse_skills
+from app.services.task_workflow import TaskNotFound, change_task_status
 
 
 router = APIRouter()
@@ -212,6 +218,43 @@ def update_task(
     db.refresh(task)
 
     return task
+
+
+WORKFLOW_HTTP_STATUS = {
+    TaskNotFound: 404,
+    TransitionForbidden: 403,
+    TransitionConflict: 409,
+}
+
+
+def _change_status(db: Session, task_id: int, target: TaskStatus, user: User) -> Task:
+    try:
+        return change_task_status(db, task_id, target, user)
+    except WorkflowError as exc:
+        raise HTTPException(status_code=WORKFLOW_HTTP_STATUS[type(exc)], detail=exc.message)
+
+
+@router.post("/{task_id}/complete", response_model=TaskPublic)
+def complete_task(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Mark an in-progress task as completed (task owner or admin)."""
+    return _change_status(db, task_id, TaskStatus.completed, current_user)
+
+
+@router.post("/{task_id}/cancel", response_model=TaskPublic)
+def cancel_task(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Cancel an open or in-progress task (task owner or admin).
+
+    Pending applications are rejected; an accepted application stays accepted.
+    """
+    return _change_status(db, task_id, TaskStatus.cancelled, current_user)
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
