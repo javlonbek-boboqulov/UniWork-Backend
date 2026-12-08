@@ -1,27 +1,17 @@
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.db.session import Base, engine
-from app.db import base  # noqa: F401 — import models so metadata registers them
+from app.db.session import engine
+from app.db import base  # noqa: F401 — import models so relationships resolve
 from app.api.router import api_router
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Convenient for a local MVP. Use Alembic migrations in production.
-    Base.metadata.create_all(bind=engine)
-    yield
-
-
+# The schema is managed by Alembic (`alembic upgrade head`), not created at startup.
 app = FastAPI(
     title=settings.app_name,
     description="UniWork — students and companies micro-task marketplace API.",
     version="0.1.0",
-    lifespan=lifespan,
 )
 
 

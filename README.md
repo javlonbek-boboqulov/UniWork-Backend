@@ -101,7 +101,15 @@ Update `.env` with your own MySQL database name, username, password, and a stron
 
 ### 3. Run the backend
 
-From the `UniWork_Backend` directory:
+From the `UniWork_Backend` directory, create or update the database schema with Alembic (the API does not create tables on startup):
+
+```bash
+alembic upgrade head
+```
+
+If your database was created by an older version of this project that built tables automatically and has no `alembic_version` table, mark it as up to date once instead of upgrading: `alembic stamp head`. Use this only when the existing tables already match the models.
+
+Then start the API:
 
 ```bash
 uvicorn app.main:app --reload

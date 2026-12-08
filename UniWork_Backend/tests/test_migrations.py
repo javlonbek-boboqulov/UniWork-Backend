@@ -65,6 +65,22 @@ def test_migrated_schema_matches_models(empty_db_url):
     assert diff == [], f"Models and migrations differ; add a migration: {diff}"
 
 
+def test_app_startup_does_not_create_tables(monkeypatch):
+    """The schema comes only from migrations; startup must never call create_all."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy import MetaData
+
+    from app.main import app
+
+    calls = []
+    monkeypatch.setattr(MetaData, "create_all", lambda *args, **kwargs: calls.append(args))
+
+    with TestClient(app) as client:
+        assert client.get("/").status_code == 200
+
+    assert calls == []
+
+
 def test_downgrade_base_removes_all_tables(empty_db_url):
     command.upgrade(alembic_config(), "head")
     command.downgrade(alembic_config(), "base")
