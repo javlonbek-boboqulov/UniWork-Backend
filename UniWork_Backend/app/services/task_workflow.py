@@ -124,3 +124,61 @@ def change_task_status(db: Session, task_id: int, target: TaskStatus, user: User
 
     db.refresh(task)
     return task
+
+
+DELETE_FORBIDDEN_MESSAGE = "Faqat topshiriq egasi uni o'chira oladi."
+DELETE_CONFLICT_MESSAGE = (
+    "Topshiriqda qabul qilingan ariza bor, uni o'chirib bo'lmaydi. "
+    "Uning o'rniga topshiriqni bekor qiling."
+)
+
+
+def check_task_deletion(*, actor: TaskActor, has_accepted_application: bool) -> None:
+    """A task may be deleted only while no application has been accepted.
+
+    In practice that is an open task, or one cancelled before it started.
+    Deleting an in-progress, completed, or cancelled-after-start task would
+    CASCADE away its accepted application, i.e. the record of who was hired.
+    The rule applies to admins too: it protects data, not just ownership.
+    """
+    if actor not in OWNER_OR_ADMIN:
+        raise TransitionForbidden(DELETE_FORBIDDEN_MESSAGE)
+    if has_accepted_application:
+        raise TransitionConflict(DELETE_CONFLICT_MESSAGE)
+
+
+def delete_task(db: Session, task_id: int, user: User) -> None:
+    """Delete a task in one transaction, locking the task row first.
+
+    Without the lock a DELETE could see "no accepted application", then a
+    concurrent accept commits, and the DELETE cascades that accepted
+    application away. With it, accept and delete serialise on the task row.
+    """
+    try:
+        task = db.scalars(
+            select(Task)
+            .where(Task.id == task_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).one_or_none()
+        if task is None:
+            raise TaskNotFound("Topshiriq topilmadi.")
+
+        actor = resolve_task_actor(
+            user_id=user.id, user_role=user.role, task_company_id=task.company_id
+        )
+        has_accepted = db.scalar(
+            select(TaskApplication.id)
+            .where(
+                TaskApplication.task_id == task.id,
+                TaskApplication.status == ApplicationStatus.accepted,
+            )
+            .limit(1)
+        ) is not None
+        check_task_deletion(actor=actor, has_accepted_application=has_accepted)
+
+        db.delete(task)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise

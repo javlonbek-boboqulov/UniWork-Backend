@@ -19,6 +19,7 @@ from app.services.application_workflow import (
     WorkflowError,
 )
 from app.services.matching import calculate_match, parse_skills
+from app.services import task_workflow
 from app.services.task_workflow import TaskNotFound, change_task_status
 
 
@@ -263,22 +264,8 @@ def delete_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = db.get(Task, task_id)
-
-    if not task:
-        raise HTTPException(
-            status_code=404,
-            detail="Topshiriq topilmadi.",
-        )
-
-    if (
-        task.company_id != current_user.id
-        and current_user.role != UserRole.admin
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="Faqat topshiriq egasi uni o'chira oladi.",
-        )
-
-    db.delete(task)
-    db.commit()
+    """Delete a task that has no accepted application (owner or admin)."""
+    try:
+        task_workflow.delete_task(db, task_id, current_user)
+    except WorkflowError as exc:
+        raise HTTPException(status_code=WORKFLOW_HTTP_STATUS[type(exc)], detail=exc.message)

@@ -160,3 +160,53 @@ def test_requires_login(client, open_task, action):
 def test_unknown_task_is_404(client, action):
     company, _ = register(client, "company")
     assert action(client, company, 999_999).status_code == 404
+
+
+# --- DELETE /tasks/{id} -----------------------------------------------------
+
+def delete_task(client, headers, task_id):
+    return client.delete(f"/api/v1/tasks/{task_id}", headers=headers)
+
+
+def test_delete_open_task(client, open_task):
+    company, task_id, _, _ = open_task
+    assert delete_task(client, company, task_id).status_code == 204
+    assert client.get(f"/api/v1/tasks/{task_id}").status_code == 404
+    assert statuses(task_id) == {}
+
+
+def test_delete_task_cancelled_before_start(client, open_task):
+    company, task_id, _, _ = open_task
+    assert cancel(client, company, task_id).status_code == 200
+    assert delete_task(client, company, task_id).status_code == 204
+
+
+@pytest.mark.parametrize("finish", [None, "complete", "cancel"])
+@pytest.mark.parametrize("role", ["owner", "admin"])
+def test_cannot_delete_task_with_accepted_application(client, started_task, finish, role):
+    """in_progress, completed, and cancelled-after-start tasks keep their
+    accepted application: deleting would CASCADE it away."""
+    company, task_id, _, (a, _, _) = started_task
+    if finish:
+        assert (complete if finish == "complete" else cancel)(client, company, task_id).status_code == 200
+    headers = company if role == "owner" else register(client, "admin")[0]
+
+    response = delete_task(client, headers, task_id)
+
+    assert response.status_code == 409, response.text
+    assert "qabul qilingan ariza" in response.json()["detail"]
+    assert client.get(f"/api/v1/tasks/{task_id}").status_code == 200
+    assert statuses(task_id)[a] == ApplicationStatus.accepted
+
+
+def test_delete_permissions(client, open_task):
+    _, task_id, students, _ = open_task
+    other_company, _ = register(client, "company")
+    for headers in (students[0], other_company):
+        assert delete_task(client, headers, task_id).status_code == 403
+    assert client.get(f"/api/v1/tasks/{task_id}").status_code == 200
+
+
+def test_delete_unknown_task_is_404(client):
+    company, _ = register(client, "company")
+    assert delete_task(client, company, 999_999).status_code == 404

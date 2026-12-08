@@ -10,6 +10,7 @@ from app.services.task_workflow import (
     ALLOWED_TASK_TRANSITIONS,
     TERMINAL_TASK_STATUSES,
     TaskActor,
+    check_task_deletion,
     check_task_transition,
     resolve_task_actor,
 )
@@ -73,3 +74,20 @@ def test_stranger_gets_403_even_for_terminal_task():
 )
 def test_resolve_task_actor(user_id, role, expected):
     assert resolve_task_actor(user_id=user_id, user_role=role, task_company_id=10) == expected
+
+
+@pytest.mark.parametrize("actor", list(TaskActor))
+@pytest.mark.parametrize("has_accepted", [False, True])
+def test_task_deletion_rules(actor, has_accepted):
+    if actor == TaskActor.other:
+        expected = TransitionForbidden
+    elif has_accepted:
+        expected = TransitionConflict
+    else:
+        expected = None
+
+    if expected is None:
+        check_task_deletion(actor=actor, has_accepted_application=has_accepted)
+    else:
+        with pytest.raises(expected):
+            check_task_deletion(actor=actor, has_accepted_application=has_accepted)
