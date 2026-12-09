@@ -11,6 +11,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.api.deps import client_ip
 from app.db.session import get_db
 from app.services import login_throttle
 from app.services.login_throttle import TOO_MANY_ATTEMPTS, Clock, Limits, get_clock
@@ -51,13 +52,6 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.refresh(user)
 
     return user
-
-
-def client_ip(request: Request) -> str:
-    # The direct peer address. Behind a reverse proxy run uvicorn with
-    # --proxy-headers --forwarded-allow-ips=<proxy> so this is the real client;
-    # X-Forwarded-For is not read here because clients can forge it.
-    return request.client.host if request.client else "unknown"
 
 
 def raise_too_many_attempts(retry_after: int) -> None:

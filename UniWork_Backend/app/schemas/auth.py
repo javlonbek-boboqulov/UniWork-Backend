@@ -28,6 +28,8 @@ class UserUpdateRequest(BaseModel):
         default=None,
         max_length=2000,
     )
+    # Required only when `email` differs from the current one; never stored.
+    current_password: str | None = Field(default=None, max_length=128)
 
     @field_validator("full_name")
     @classmethod

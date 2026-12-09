@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_role
+from app.api.deps import client_ip, get_current_user, require_role, verify_current_password
+from app.services.login_throttle import Clock, get_clock
 from app.db.session import get_db
 from app.models.user import User, UserRole, CompanyStatus
 from app.schemas.auth import UserPublic, UserUpdateRequest
@@ -21,10 +22,28 @@ def read_me(
 @router.patch("/me", response_model=UserPublic)
 def update_me(
     payload: UserUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    clock: Clock = Depends(get_clock),
 ):
     update_data = payload.model_dump(exclude_unset=True)
+    current_password = update_data.pop("current_password", None)
+
+    # Profile.tsx sends the email on every save, so only an actual change
+    # (after normalization) needs the current password. It is checked before
+    # the "email taken" check, so that 409 does not reveal other accounts'
+    # emails to someone holding only a stolen token.
+    new_email = update_data.get("email")
+    if new_email is not None and new_email != current_user.email:
+        verify_current_password(
+            db,
+            current_user,
+            current_password,
+            ip=client_ip(request),
+            now=clock(),
+            missing_message="Email'ni o'zgartirish uchun joriy parolni kiriting.",
+        )
 
     if "full_name" in update_data and update_data["full_name"] is not None:
         current_user.full_name = update_data["full_name"].strip()
