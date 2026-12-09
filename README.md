@@ -1,5 +1,7 @@
 # UniWork
 
+[![CI](https://github.com/javlonbek-boboqulov/UniWork-Backend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/javlonbek-boboqulov/UniWork-Backend/actions/workflows/ci.yml)
+
 **UniWork** is a student-to-company task marketplace built to help students discover practical opportunities and help companies publish tasks and review applications.
 
 > Current project status: actively developed. The repository contains a FastAPI backend, a React + TypeScript frontend, database models, API routes, migrations, and automated tests.
@@ -222,11 +224,23 @@ One-time setup:
    ```
 
 The test builds the schema with `alembic upgrade head` and deletes the rows it created when it finishes. It is skipped when `TEST_MYSQL_URL` is not set. It refuses to run, without connecting, when the database name is not `uniwork_test`, so it can never touch `uniwork_db`. The password is never printed.
+Without `TEST_MYSQL_URL` the MySQL tests are skipped on a developer machine but **fail** when `CI=true`, so CI can never pass without running them.
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on pushes to `main`:
+
+- **tests**: `python -m pytest -q` on Python 3.11 and 3.14.
+- **mysql-race**: `python -m pytest -m mysql` against a throwaway `mysql:8.0` service container. Its passwords exist only inside that container and are not secrets. The job also checks that the test user can reach only `uniwork_test`.
+- **frontend**: `npm ci` and `npm run build` (type-check and production build).
+
+CI uses `APP_ENV=test` and the same test `SECRET_KEY` as `tests/conftest.py`. It never reads a real `.env` file.
 
 ## Known issues and follow-ups
 
 - **Frontend counts accepted applications on cancelled tasks as active.** `frontend/src/pages/Earnings.tsx` and `frontend/src/pages/Dashboard.tsx` count every application with `status === "accepted"`. Since an accepted application stays `accepted` when its task is cancelled, both pages should count `app.status === "accepted" && app.task.status !== "cancelled"`.
 - **Completed and cancelled tasks can still be edited.** `PATCH /tasks/{id}` can still change the title, description, budget and other details of a finished task. Whether to forbid this is still to be decided.
+- **Frontend lint is not part of CI yet.** `npm run lint` (oxlint) exits successfully but reports warnings: `react(set-state-in-effect)` in several pages and `react-hooks(exhaustive-deps)` in `Applications.tsx` and `Tasks.tsx`. Once these are fixed, add `npm run lint` to the `frontend` CI job.
 
 ## Security notes
 
