@@ -216,7 +216,7 @@ python -m pytest -m mysql
 
 One-time setup:
 
-1. As a MySQL administrator, run [`scripts/create_test_database.sql`](UniWork_Backend/scripts/create_test_database.sql) after replacing `CHANGE_THIS_PASSWORD`. It creates the `uniwork_test` database and a `uniwork_test_user` that has rights **only** on `uniwork_test`.
+1. As a MySQL administrator, run [`scripts/create_test_database.sql`](UniWork_Backend/scripts/create_test_database.sql) after replacing `CHANGE_THIS_PASSWORD`. It creates the `uniwork_test` database and a `uniwork_test_user` that has rights **only** on `uniwork_test`. The grant is written as `` `uniwork\_test`.* `` because `_` is a wildcard in MySQL database-level grants, so `SHOW GRANTS` lists the name with a backslash. That is expected.
 2. Add the URL to `.env` (or set it as an environment variable):
 
    ```

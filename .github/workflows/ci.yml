@@ -98,8 +98,26 @@ jobs:
       - name: Check the test user can only reach uniwork_test
         run: |
           python - <<'EOF'
+          import re
           import sys
           import pymysql
+
+          def grant_scope(grant):
+              r"""The "db.table" part of a GRANT line, with "\_" unescaped.
+
+              In a database-level GRANT, "_" is a wildcard, so the mysql image
+              writes `uniwork\_test` (exactly that database). Both the escaped
+              and the plain spelling name uniwork_test here.
+              """
+              match = re.search(r" ON (\S+) TO ", grant)
+              return match.group(1).replace("\\_", "_") if match else None
+
+          def allowed(grant):
+              scope = grant_scope(grant)
+              if scope == "*.*":
+                  return grant.startswith("GRANT USAGE ON ")  # "no privileges"
+              return scope == "`uniwork_test`.*"
+
           conn = pymysql.connect(host="127.0.0.1", port=3306, user="uniwork_test_user",
                                  password="ci-test-password", database="uniwork_test")
           with conn.cursor() as cur:
@@ -107,10 +125,10 @@ jobs:
               grants = [row[0] for row in cur.fetchall()]
           for grant in grants:
               print(grant)
-          extra = [g for g in grants
-                   if not g.startswith("GRANT USAGE ON *.*") and "ON `uniwork_test`.*" not in g]
+          extra = [g for g in grants if not allowed(g)]
           if extra:
               sys.exit(f"uniwork_test_user has privileges beyond uniwork_test: {extra}")
+          print("OK: privileges are limited to uniwork_test")
           EOF
 
       - name: Run MySQL race tests
