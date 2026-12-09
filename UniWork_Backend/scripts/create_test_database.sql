@@ -8,5 +8,8 @@ CREATE DATABASE IF NOT EXISTS uniwork_test
   COLLATE utf8mb4_unicode_ci;
 
 CREATE USER IF NOT EXISTS 'uniwork_test_user'@'localhost' IDENTIFIED BY 'CHANGE_THIS_PASSWORD';
-GRANT ALL PRIVILEGES ON uniwork_test.* TO 'uniwork_test_user'@'localhost';
+-- In a database-level GRANT, "_" (like "%") is a wildcard: a plain
+-- uniwork_test.* would also match e.g. uniworkXtest. `uniwork\_test` names
+-- exactly this database. SHOW GRANTS prints it with the backslash.
+GRANT ALL PRIVILEGES ON `uniwork\_test`.* TO 'uniwork_test_user'@'localhost';
 FLUSH PRIVILEGES;
