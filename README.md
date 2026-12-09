@@ -241,6 +241,10 @@ CI uses `APP_ENV=test` and the same test `SECRET_KEY` as `tests/conftest.py`. It
 - **Frontend counts accepted applications on cancelled tasks as active.** `frontend/src/pages/Earnings.tsx` and `frontend/src/pages/Dashboard.tsx` count every application with `status === "accepted"`. Since an accepted application stays `accepted` when its task is cancelled, both pages should count `app.status === "accepted" && app.task.status !== "cancelled"`.
 - **Completed and cancelled tasks can still be edited.** `PATCH /tasks/{id}` can still change the title, description, budget and other details of a finished task. Whether to forbid this is still to be decided.
 - **Frontend lint is not part of CI yet.** `npm run lint` (oxlint) exits successfully but reports warnings: `react(set-state-in-effect)` in several pages and `react-hooks(exhaustive-deps)` in `Applications.tsx` and `Tasks.tsx`. Once these are fixed, add `npm run lint` to the `frontend` CI job.
+- **Profile page cannot change the email any more.** `PATCH /users/me` now requires `current_password` when the email changes, and `frontend/src/pages/Profile.tsx` has no password field. Saving with an unchanged email still works. Add a "current password" input that appears when the email field differs from the loaded email, and send it as `current_password`.
+- **Login page shows "wrong email or password" for every error.** `frontend/src/pages/Login.tsx` does not distinguish `429 Too Many Requests` from `401`. It should show the response's `detail` and use the `Retry-After` header (in seconds) to say when the user can try again.
+- **No password change screen.** `POST /users/me/password` exists, but the frontend does not use it yet. After a successful change the frontend must store the returned `access_token`, because every older token stops working.
+- **Email change keeps `is_verified`.** When email verification is added, changing the email should reset `is_verified`.
 
 ## Security notes
 
@@ -248,6 +252,14 @@ CI uses `APP_ENV=test` and the same test `SECRET_KEY` as `tests/conftest.py`. It
 - Use a unique, randomly generated `SECRET_KEY` outside local development; with `APP_ENV=production` a default, placeholder or short key stops the app (see setup above).
 - Never commit database passwords, API tokens, or private keys.
 - Use migrations deliberately when changing the database schema.
+
+### Authentication
+
+- **Login rate limiting.** Failed password checks are stored in the `login_attempts` table (the email only as a SHA-256 hash). They are counted over a sliding 15-minute window on three keys: email + IP (5), email from any IP (20) and IP across all emails (30). Over a limit, `POST /auth/login` returns `429` with `Retry-After` without checking the password. The answer is the same whether or not the email exists. Email + IP has the lowest limit, so a stranger guessing someone's password from their own IP blocks only themselves, not the owner. A successful login clears that email's failures from that IP. All limits are configurable: `LOGIN_WINDOW_SECONDS`, `LOGIN_MAX_FAILURES_PER_EMAIL_IP`, `LOGIN_MAX_FAILURES_PER_EMAIL`, `LOGIN_MAX_FAILURES_PER_IP`. Because the counts live in the database, they are shared by all uvicorn workers and survive restarts.
+- **Behind a reverse proxy**, run uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`. Otherwise every request appears to come from the proxy, and one IP limit applies to everyone. The app does not read `X-Forwarded-For` itself, because clients can forge it.
+- **No account enumeration by timing.** For an unknown email, login still runs one Argon2 check against a dummy hash, so it takes as long as a wrong password for a real account.
+- **Re-authentication.** Changing the email (`PATCH /users/me` with a different email) or the password (`POST /users/me/password`) requires `current_password`. A wrong current password returns `403`, not `401`, so the session is not ended. It also counts towards the same failure limits as login.
+- **Token revocation.** Every access token carries the user's `token_version` as its `ver` claim. Changing the password increments the version, so all older tokens on every device get `401`, and the response contains a new token. Tokens issued before this feature have no `ver` and count as version 0, so they keep working until the user's first password change.
 
 ## Author
 
