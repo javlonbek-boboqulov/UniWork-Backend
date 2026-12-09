@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta, timezone
+from functools import cache
+import secrets
 import jwt
 from pwdlib import PasswordHash
 from app.core.config import settings
@@ -13,6 +15,17 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return password_hash.verify(plain_password, hashed_password)
+
+
+@cache
+def dummy_password_hash() -> str:
+    """A real Argon2 hash of a random secret, computed once per process.
+
+    Login verifies against it when the email is unknown, so that case costs
+    the same Argon2 work as a wrong password for a real account and the
+    response time does not reveal which emails are registered.
+    """
+    return password_hash.hash(secrets.token_urlsafe(32))
 
 
 def create_access_token(subject: str) -> str:

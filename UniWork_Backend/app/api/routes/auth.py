@@ -5,7 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import hash_password, verify_password, create_access_token
+from app.core.security import (
+    create_access_token,
+    dummy_password_hash,
+    hash_password,
+    verify_password,
+)
 from app.db.session import get_db
 from app.services import login_throttle
 from app.services.login_throttle import TOO_MANY_ATTEMPTS, Clock, Limits, get_clock
@@ -82,8 +87,13 @@ def login(
         raise_too_many_attempts(retry_after)
 
     user = db.scalar(select(User).where(User.email == email))
+    # Always run one Argon2 check: against a dummy hash when the email is
+    # unknown, so the response time does not reveal which emails exist.
+    password_ok = verify_password(
+        form_data.password, user.password_hash if user else dummy_password_hash()
+    )
 
-    if not user or not verify_password(form_data.password, user.password_hash):
+    if not user or not password_ok:
         login_throttle.record_failure(db, email=email, ip=ip, now=now)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
