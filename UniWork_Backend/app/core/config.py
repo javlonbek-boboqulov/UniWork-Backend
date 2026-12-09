@@ -43,6 +43,16 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./uniwork_dev.db"
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
 
+    # Login rate limiting (app/services/login_throttle.py): failed password
+    # checks allowed per sliding window, counted on three keys. Email+IP
+    # stops brute force from one place; the per-email limit (higher) stops it
+    # across many IPs without letting one stranger lock the owner out; the
+    # per-IP limit stops password spraying over many accounts.
+    login_window_seconds: int = 900
+    login_max_failures_per_email_ip: int = 5
+    login_max_failures_per_email: int = 20
+    login_max_failures_per_ip: int = 30
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
