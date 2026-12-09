@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels its previous run; runs on
+# main always finish so every merge gets a result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Same values as tests/conftest.py. Test-only: no real secret is used in
+  # CI, and nothing is read from a .env file (none exists on the runner).
+  APP_ENV: test
+  SECRET_KEY: test-only-secret-key-not-for-production
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  tests:
+    name: tests (SQLite, Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # README promises Python 3.11+: test the lowest and the newest.
+        python-version: ["3.11", "3.14"]
+    defaults:
+      run:
+        working-directory: UniWork_Backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: UniWork_Backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests (MySQL tests are deselected by pytest.ini)
+        run: python -m pytest -q
+
+  mysql-race:
+    name: mysql-race (real MySQL 8.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        # These credentials exist only inside this throwaway CI container,
+        # which is destroyed when the job ends. They are NOT secrets and are
+        # not used anywhere else. MYSQL_DATABASE/MYSQL_USER make the image
+        # create uniwork_test_user with privileges on uniwork_test only, like
+        # scripts/create_test_database.sql does locally (that script creates
+        # the user for 'localhost', which cannot match connections coming
+        # into a container, so it is not used here).
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: uniwork_test
+          MYSQL_USER: uniwork_test_user
+          MYSQL_PASSWORD: ci-test-password
+        ports:
+          - 3306:3306
+        # Ping over TCP: the image's temporary init server does not listen
+        # on TCP, so the service only reports healthy once the real server
+        # (with the database and user created) is up.
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      TEST_MYSQL_URL: mysql+pymysql://uniwork_test_user:ci-test-password@127.0.0.1:3306/uniwork_test?charset=utf8mb4
+    defaults:
+      run:
+        working-directory: UniWork_Backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: UniWork_Backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Check the test user can only reach uniwork_test
+        run: |
+          python - <<'EOF'
+          import sys
+          import pymysql
+          conn = pymysql.connect(host="127.0.0.1", port=3306, user="uniwork_test_user",
+                                 password="ci-test-password", database="uniwork_test")
+          with conn.cursor() as cur:
+              cur.execute("SHOW GRANTS")
+              grants = [row[0] for row in cur.fetchall()]
+          for grant in grants:
+              print(grant)
+          extra = [g for g in grants
+                   if not g.startswith("GRANT USAGE ON *.*") and "ON `uniwork_test`.*" not in g]
+          if extra:
+              sys.exit(f"uniwork_test_user has privileges beyond uniwork_test: {extra}")
+          EOF
+
+      - name: Run MySQL race tests
+        # mysql_guard fails (instead of skipping) when CI=true and the URL is
+        # missing, so this step cannot pass with zero tests run.
+        run: python -m pytest -m mysql -v
+
+  frontend:
+    name: frontend (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: UniWork_Backend/frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: UniWork_Backend/frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check and build
+        run: npm run build
