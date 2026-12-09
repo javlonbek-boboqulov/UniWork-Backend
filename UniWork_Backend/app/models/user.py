@@ -2,7 +2,7 @@
 from datetime import datetime
 import enum
 
-from sqlalchemy import Boolean, DateTime, Enum, String, Text, func
+from sqlalchemy import Boolean, DateTime, Enum, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -57,6 +57,15 @@ class User(Base):
         Boolean,
         default=True,
         nullable=False,
+    )
+
+    # Copied into every access token as the "ver" claim. Incrementing it
+    # (on password change) revokes all tokens issued before.
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
     )
 
     created_at: Mapped[datetime] = mapped_column(

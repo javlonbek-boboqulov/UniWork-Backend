@@ -26,10 +26,14 @@ def get_current_user(
     try:
         payload = decode_access_token(token)
         user_id = int(payload.get("sub", ""))
+        # Tokens issued before token_version existed have no "ver": treat
+        # them as version 0, so they stay valid until the user's first
+        # password change, then stop working like every other old token.
+        token_version = int(payload.get("ver", 0))
     except (jwt.InvalidTokenError, ValueError, TypeError):
         raise credentials_error
     user = db.get(User, user_id)
-    if not user or not user.is_active:
+    if not user or not user.is_active or token_version != user.token_version:
         raise credentials_error
     return user
 

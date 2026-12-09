@@ -100,7 +100,7 @@ def login(
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Akkaunt faol emas.")
 
-    return TokenResponse(access_token=create_access_token(str(user.id)))
+    return TokenResponse(access_token=create_access_token(str(user.id), user.token_version))
 
 
 @router.post("/logout", response_model=MessageResponse)

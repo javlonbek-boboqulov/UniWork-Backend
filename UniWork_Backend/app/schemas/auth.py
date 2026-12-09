@@ -1,16 +1,27 @@
 
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.user import UserRole
 
 
+# One definition of the password rules, shared by registration and password
+# change so they cannot drift apart.
+PasswordStr = Annotated[str, Field(min_length=8, max_length=128)]
+
+
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: PasswordStr
     role: UserRole = UserRole.student
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: PasswordStr
 
 
 class UserUpdateRequest(BaseModel):

@@ -28,11 +28,16 @@ def dummy_password_hash() -> str:
     return password_hash.hash(secrets.token_urlsafe(32))
 
 
-def create_access_token(subject: str) -> str:
+def create_access_token(subject: str, token_version: int = 0) -> str:
     expires = datetime.now(timezone.utc) + timedelta(
         minutes=settings.access_token_expire_minutes
     )
-    payload = {"sub": subject, "exp": expires, "iat": datetime.now(timezone.utc)}
+    payload = {
+        "sub": subject,
+        "ver": token_version,
+        "exp": expires,
+        "iat": datetime.now(timezone.utc),
+    }
     return jwt.encode(payload, settings.secret_key.get_secret_value(), algorithm=ALGORITHM)
 
 

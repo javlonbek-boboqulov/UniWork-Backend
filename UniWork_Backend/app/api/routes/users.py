@@ -7,7 +7,8 @@ from app.api.deps import client_ip, get_current_user, require_role, verify_curre
 from app.services.login_throttle import Clock, get_clock
 from app.db.session import get_db
 from app.models.user import User, UserRole, CompanyStatus
-from app.schemas.auth import UserPublic, UserUpdateRequest
+from app.core.security import create_access_token, hash_password, verify_password
+from app.schemas.auth import PasswordChangeRequest, TokenResponse, UserPublic, UserUpdateRequest
 
 router = APIRouter()
 
@@ -90,6 +91,45 @@ def update_me(
         )
 
     return current_user
+
+
+@router.post("/me/password", response_model=TokenResponse)
+def change_my_password(
+    payload: PasswordChangeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    clock: Clock = Depends(get_clock),
+):
+    """Change the password and revoke every access token issued before.
+
+    Returns a new token for this session; all other sessions (including
+    other devices, or a thief holding an old token) must log in again.
+    """
+    verify_current_password(
+        db,
+        current_user,
+        payload.current_password,
+        ip=client_ip(request),
+        now=clock(),
+        missing_message="Parolni o'zgartirish uchun joriy parolni kiriting.",
+    )
+    if verify_password(payload.new_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=400,
+            detail="Yangi parol joriy paroldan farq qilishi kerak.",
+        )
+
+    current_user.password_hash = hash_password(payload.new_password)
+    # SQL-side increment, so two concurrent changes cannot both write the
+    # same version.
+    current_user.token_version = User.token_version + 1
+    db.commit()
+    db.refresh(current_user)
+
+    return TokenResponse(
+        access_token=create_access_token(str(current_user.id), current_user.token_version)
+    )
 
 
 # Faqat admin kompaniyalar ro'yxatini ko'ra oladi.
