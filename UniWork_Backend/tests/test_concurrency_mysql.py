@@ -6,9 +6,9 @@ that two concurrent accepts on the same task cannot both succeed.
 Run with:  pytest -m mysql
 Needs TEST_MYSQL_URL (environment or .env) pointing at the "uniwork_test"
 database; see scripts/create_test_database.sql. Without it the test is
-skipped. Any other database name stops the test before connecting.
+skipped locally and fails on CI (CI=true). Any other database name stops
+the test before connecting. The rules live in tests/mysql_guard.py.
 """
-import os
 import threading
 import time
 from pathlib import Path
@@ -17,10 +17,8 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from dotenv import dotenv_values
 from sqlalchemy import create_engine, delete, select
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import ArgumentError
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
@@ -29,11 +27,11 @@ from app.models.task import Task, TaskStatus
 from app.models.user import User, UserRole
 from app.services import application_workflow
 from app.services.application_workflow import TransitionConflict, change_application_status
+from mysql_guard import resolve_test_mysql_url
 
 pytestmark = pytest.mark.mysql
 
 ROOT = Path(__file__).resolve().parent.parent
-REQUIRED_DATABASE = "uniwork_test"
 # Pause between reading the locked rows and checking the rules. It widens
 # the race window so that, without row locks, both requests read "open /
 # pending" before either writes. With locks the second request is blocked
@@ -42,33 +40,10 @@ WIDENED_DELAY_SECONDS = 0.3
 THREAD_TIMEOUT_SECONDS = 30
 
 
-def _env_value(name: str) -> str | None:
-    return os.environ.get(name) or dotenv_values(ROOT / ".env").get(name)
-
-
 @pytest.fixture(scope="module")
 def mysql_url() -> URL:
-    raw = _env_value("TEST_MYSQL_URL")
-    if not raw:
-        pytest.skip("TEST_MYSQL_URL is not set (environment or .env)")
-    try:
-        url = make_url(raw)
-    except ArgumentError:
-        # Do not echo the value: it contains the password.
-        pytest.fail("TEST_MYSQL_URL is not a valid SQLAlchemy URL.", pytrace=False)
-
-    safe = url.render_as_string(hide_password=True)
-    if url.get_backend_name() != "mysql":
-        pytest.fail(f"TEST_MYSQL_URL must be a MySQL URL, got {safe}.", pytrace=False)
-    if url.database != REQUIRED_DATABASE:
-        pytest.fail(
-            f"Refusing to run: TEST_MYSQL_URL must use the '{REQUIRED_DATABASE}' "
-            f"database, got '{url.database}' ({safe}).",
-            pytrace=False,
-        )
-    if raw == _env_value("DATABASE_URL"):
-        pytest.fail("Refusing to run: TEST_MYSQL_URL equals DATABASE_URL.", pytrace=False)
-    return url
+    # Skips locally without TEST_MYSQL_URL, fails on CI; see mysql_guard.
+    return resolve_test_mysql_url()
 
 
 @pytest.fixture(scope="module")
