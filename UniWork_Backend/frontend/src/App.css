@@ -2609,3 +2609,28 @@
   font-size: 13px;
   line-height: 1.7;
 }
+
+/* Company task actions: an even grid instead of uneven stacked buttons */
+.overview-task-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+  width: 230px;
+}
+
+.overview-task-actions .overview-view-button {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.overview-view-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 750px) {
+  .overview-task-actions {
+    width: 100%;
+  }
+}

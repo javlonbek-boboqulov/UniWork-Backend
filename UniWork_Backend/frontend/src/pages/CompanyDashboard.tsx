@@ -9,9 +9,13 @@ import {
   ArrowUpRight,
   Pencil,
   Trash2,
+  Users,
+  CheckCircle2,
+  Ban,
 } from "lucide-react";
 
 import { api, errorMessage } from "../services/api";
+import { taskStatusLabel } from "../services/statuses";
 
 interface Task {
   id: number;
@@ -30,6 +34,7 @@ export default function CompanyDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [changingId, setChangingId] = useState<number | null>(null);
 
   async function loadTasks() {
     setError("");
@@ -68,6 +73,36 @@ export default function CompanyDashboard() {
       setError(errorMessage(err, "Topshiriqni o'chirishda xatolik yuz berdi."));
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function changeTaskStatus(task: Task, action: "complete" | "cancel") {
+    const question =
+      action === "complete"
+        ? `"${task.title}" topshirig'ini yakunlangan deb belgilaysizmi? Bu amalni ortga qaytarib bo'lmaydi.`
+        : `"${task.title}" topshirig'ini bekor qilasizmi? Kutilayotgan arizalar rad etiladi, qabul qilingan ariza o'zgarmaydi. Bu amalni ortga qaytarib bo'lmaydi.`;
+
+    if (!window.confirm(question)) return;
+
+    setChangingId(task.id);
+    setError("");
+
+    try {
+      const updated = await api.post<Task>(`/tasks/${task.id}/${action}`);
+      setTasks((previous) =>
+        previous.map((item) => (item.id === updated.id ? updated : item))
+      );
+    } catch (err) {
+      setError(
+        errorMessage(
+          err,
+          action === "complete"
+            ? "Topshiriqni yakunlab bo'lmadi."
+            : "Topshiriqni bekor qilib bo'lmadi."
+        )
+      );
+    } finally {
+      setChangingId(null);
     }
   }
 
@@ -159,7 +194,7 @@ export default function CompanyDashboard() {
 
                   <div className="overview-tags">
                     <span>{task.category}</span>
-                    <span>{task.status}</span>
+                    <span>{taskStatusLabel(task.status)}</span>
                     {task.skills_required && (
                       <span>{task.skills_required}</span>
                     )}
@@ -175,6 +210,35 @@ export default function CompanyDashboard() {
                 </div>
 
                 <div className="overview-task-actions">
+                  <button
+                    className="overview-view-button"
+                    onClick={() =>
+                      navigate(`/company/tasks/${task.id}/applications`)
+                    }
+                  >
+                    <Users size={14} /> Arizalar
+                  </button>
+
+                  {task.status === "in_progress" && (
+                    <button
+                      className="overview-view-button"
+                      onClick={() => changeTaskStatus(task, "complete")}
+                      disabled={changingId === task.id}
+                    >
+                      <CheckCircle2 size={14} /> Yakunlash
+                    </button>
+                  )}
+
+                  {(task.status === "open" || task.status === "in_progress") && (
+                    <button
+                      className="overview-view-button"
+                      onClick={() => changeTaskStatus(task, "cancel")}
+                      disabled={changingId === task.id}
+                    >
+                      <Ban size={14} /> Bekor qilish
+                    </button>
+                  )}
+
                   <button
                     className="overview-view-button"
                     onClick={() => navigate(`/company/tasks/${task.id}/edit`)}
