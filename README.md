@@ -154,6 +154,14 @@ npm run dev
 
 Vite will print the local development URL in the terminal.
 
+The frontend calls the backend at `http://127.0.0.1:8000/api/v1` by default. To use another address, copy [`frontend/.env.example`](UniWork_Backend/frontend/.env.example) to `frontend/.env.local` and set `VITE_API_URL`. All requests go through [`src/services/api.ts`](UniWork_Backend/frontend/src/services/api.ts), which adds the token and logs the user out on `401` (never on `403`).
+
+Frontend unit tests (Vitest):
+
+```bash
+npm test
+```
+
 ## API areas
 
 The API is versioned under `/api/v1` and is organized into these route groups:
@@ -164,6 +172,8 @@ The API is versioned under `/api/v1` and is organized into these route groups:
 - `/applications` — task applications
 
 For the exact request schemas and available operations, run the backend and explore the interactive Swagger documentation at `/docs`.
+
+`GET /applications/tasks/{task_id}` (task owner or admin) returns each application with a short applicant summary, `student: {id, full_name, skills, bio}`. The applicant's email is deliberately not included.
 
 ### Task and application status
 
@@ -232,7 +242,7 @@ Without `TEST_MYSQL_URL` the MySQL tests are skipped on a developer machine but 
 
 - **tests**: `python -m pytest -q` on Python 3.11 and 3.14.
 - **mysql-race**: `python -m pytest -m mysql` against a throwaway `mysql:8.0` service container. Its passwords exist only inside that container and are not secrets. The job also checks that the test user can reach only `uniwork_test`.
-- **frontend**: `npm ci` and `npm run build` (type-check and production build).
+- **frontend**: `npm ci`, `npm run build` (type-check and production build) and `npm test` (Vitest).
 
 CI uses `APP_ENV=test` and the same test `SECRET_KEY` as `tests/conftest.py`. It never reads a real `.env` file.
 
@@ -240,9 +250,8 @@ CI uses `APP_ENV=test` and the same test `SECRET_KEY` as `tests/conftest.py`. It
 
 - **Frontend counts accepted applications on cancelled tasks as active.** `frontend/src/pages/Earnings.tsx` and `frontend/src/pages/Dashboard.tsx` count every application with `status === "accepted"`. Since an accepted application stays `accepted` when its task is cancelled, both pages should count `app.status === "accepted" && app.task.status !== "cancelled"`.
 - **Completed and cancelled tasks can still be edited.** `PATCH /tasks/{id}` can still change the title, description, budget and other details of a finished task. Whether to forbid this is still to be decided.
-- **Frontend lint is not part of CI yet.** `npm run lint` (oxlint) exits successfully but reports warnings: `react(set-state-in-effect)` in several pages and `react-hooks(exhaustive-deps)` in `Applications.tsx` and `Tasks.tsx`. Once these are fixed, add `npm run lint` to the `frontend` CI job.
+- **Frontend lint is not part of CI yet.** `npm run lint` (oxlint) exits successfully but reports warnings: `react(set-state-in-effect)` in several pages and `react-hooks(exhaustive-deps)` in `Tasks.tsx`. Once these are fixed, add `npm run lint` to the `frontend` CI job.
 - **Profile page cannot change the email any more.** `PATCH /users/me` now requires `current_password` when the email changes, and `frontend/src/pages/Profile.tsx` has no password field. Saving with an unchanged email still works. Add a "current password" input that appears when the email field differs from the loaded email, and send it as `current_password`.
-- **Login page shows "wrong email or password" for every error.** `frontend/src/pages/Login.tsx` does not distinguish `429 Too Many Requests` from `401`. It should show the response's `detail` and use the `Retry-After` header (in seconds) to say when the user can try again.
 - **No password change screen.** `POST /users/me/password` exists, but the frontend does not use it yet. After a successful change the frontend must store the returned `access_token`, because every older token stops working.
 - **Email change keeps `is_verified`.** When email verification is added, changing the email should reset `is_verified`.
 
