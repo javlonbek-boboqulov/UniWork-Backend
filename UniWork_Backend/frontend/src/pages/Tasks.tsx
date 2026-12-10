@@ -21,6 +21,19 @@ import {
 
 type Mode = "all" | "matching";
 
+/**
+ * GET /tasks/ returns only open tasks (status defaults to "open") and at
+ * most 20 of them (the default limit). When the page is full there may be
+ * more, so the heading must not present 20 as the total.
+ */
+const TASKS_PAGE_SIZE = 20;
+
+function openTasksText(count: number): string {
+  return count >= TASKS_PAGE_SIZE
+    ? `Eng yangi ${count} ta ochiq topshiriq`
+    : `${count} ta ochiq topshiriq`;
+}
+
 function parseBudget(value: string): number | null {
   if (!value.trim()) return null;
   const amount = Number(value);
@@ -165,7 +178,7 @@ export default function Tasks() {
             <div>
               <h1>Topshiriqlar</h1>
               <p className="page-band-sub">
-                {loading && tasks.length === 0 ? "Yuklanmoqda..." : `${tasks.length} ta ochiq topshiriq`}
+                {loading && tasks.length === 0 ? "Yuklanmoqda..." : openTasksText(tasks.length)}
               </p>
             </div>
             <Button
