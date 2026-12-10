@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { BriefcaseBusiness, RefreshCw, Search, SlidersHorizontal, Sparkles } from "lucide-react";
 
 import { Button, ButtonLink, EmptyState, Loader, Stamp, Tag } from "../components/ui";
-import { api, errorMessage } from "../services/api";
+import { ApiError, api, errorMessage } from "../services/api";
 import {
   CATEGORY_OPTIONS,
   categoryLabel,
@@ -41,6 +41,8 @@ export default function Tasks() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [matchingLoaded, setMatchingLoaded] = useState(false);
+  // GET /tasks/matching/me answers 400 when the profile has no skills.
+  const [needsSkills, setNeedsSkills] = useState(false);
 
   const mine = useMyApplications(true);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
@@ -69,12 +71,14 @@ export default function Tasks() {
   async function loadMatching() {
     setLoading(true);
     setError("");
+    setNeedsSkills(false);
 
     try {
       const data = await api.get<MatchTask[]>("/tasks/matching/me");
       setMatches(Array.isArray(data) ? data : []);
       setMatchingLoaded(true);
     } catch (err) {
+      setNeedsSkills(err instanceof ApiError && err.status === 400);
       setError(errorMessage(err, "AI Matching natijalarini yuklab bo'lmadi."));
     } finally {
       setLoading(false);
@@ -284,7 +288,7 @@ export default function Tasks() {
               title="Yuklab bo'lmadi"
               action={
                 <>
-                  {mode === "matching" && error.toLowerCase().includes("skills") && (
+                  {mode === "matching" && needsSkills && (
                     <ButtonLink to="/profile" variant="secondary">Profilga o'tish</ButtonLink>
                   )}
                   <Button onClick={mode === "matching" ? loadMatching : loadTasks}>Qayta urinish</Button>
