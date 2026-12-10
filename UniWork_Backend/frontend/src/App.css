@@ -2634,3 +2634,52 @@
     width: 100%;
   }
 }
+
+/* Settings: password change form */
+.settings-password label + .password-input,
+.settings-password .password-input + label {
+  margin-top: 0;
+}
+
+.settings-password .password-input {
+  margin-bottom: 16px;
+}
+
+.settings-message {
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-message.error {
+  color: #ff9aab;
+  background: #ff7d9114;
+  border: 1px solid #ff7d9140;
+}
+
+.settings-message.success {
+  color: #4ee0ae;
+  background: #4ee0ae14;
+  border: 1px solid #4ee0ae40;
+}
+
+.settings-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  color: white;
+  background: linear-gradient(110deg, #9745f5, #5146eb);
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.settings-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

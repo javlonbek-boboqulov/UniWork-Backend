@@ -7,7 +7,31 @@ import {
   Save,
   Eye,
   EyeOff,
+  KeyRound,
 } from "lucide-react";
+
+import {
+  ApiError,
+  api,
+  errorMessage,
+  formatRetryAfter,
+  setSession,
+} from "../services/api";
+
+import {
+  MAX_PASSWORD,
+  MIN_PASSWORD,
+  passwordFormError,
+} from "../services/passwords";
+
+type TokenResponse = { access_token: string; token_type: string };
+
+function passwordChangeErrorMessage(err: unknown): string {
+  if (err instanceof ApiError && err.status === 429 && err.retryAfter) {
+    return `Juda ko'p muvaffaqiyatsiz urinish. ${formatRetryAfter(err.retryAfter)}dan keyin qayta urinib ko'ring.`;
+  }
+  return errorMessage(err, "Parolni o‘zgartirib bo‘lmadi.");
+}
 
 function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -15,6 +39,49 @@ function Settings() {
   const [applicationNotifications, setApplicationNotifications] =
     useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  async function changePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+
+    const problem = passwordFormError(currentPassword, newPassword, confirmPassword);
+    if (problem) {
+      setPasswordError(problem);
+      return;
+    }
+
+    setChangingPassword(true);
+
+    try {
+      const data = await api.post<TokenResponse>("/users/me/password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+
+      // The change revokes every older token, including the one this page
+      // used, so the new token from the response must replace it.
+      setSession(data.access_token);
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess(
+        "Parol o‘zgartirildi. Boshqa qurilmalardagi sessiyalar yopildi."
+      );
+    } catch (err) {
+      // A wrong current password is 403: the API client does not log out.
+      setPasswordError(passwordChangeErrorMessage(err));
+    } finally {
+      setChangingPassword(false);
+    }
+  }
 
   const tabs = [
     { id: "profile", label: "Umumiy", icon: User },
@@ -83,25 +150,77 @@ function Settings() {
                 </div>
               </div>
 
-              <div className="settings-password">
-                <label>Joriy parol</label>
+              <form className="settings-password" onSubmit={changePassword}>
+                <label htmlFor="current-password">Joriy parol</label>
                 <div className="password-input">
                   <input
+                    id="current-password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Parolingizni kiriting"
-                    disabled
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Joriy parolingiz"
+                    autoComplete="current-password"
+                    maxLength={MAX_PASSWORD}
+                    required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Parollarni ko‘rsatish"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
+
+                <label htmlFor="new-password">Yangi parol</label>
+                <div className="password-input">
+                  <input
+                    id="new-password"
+                    type={showPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder={`Kamida ${MIN_PASSWORD} ta belgi`}
+                    autoComplete="new-password"
+                    maxLength={MAX_PASSWORD}
+                    required
+                  />
+                </div>
+
+                <label htmlFor="confirm-password">Yangi parolni tasdiqlang</label>
+                <div className="password-input">
+                  <input
+                    id="confirm-password"
+                    type={showPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Yangi parolni qayta kiriting"
+                    autoComplete="new-password"
+                    maxLength={MAX_PASSWORD}
+                    required
+                  />
+                </div>
+
+                {passwordError && (
+                  <p className="settings-message error">{passwordError}</p>
+                )}
+                {passwordSuccess && (
+                  <p className="settings-message success">{passwordSuccess}</p>
+                )}
+
+                <button
+                  className="settings-submit"
+                  type="submit"
+                  disabled={changingPassword}
+                >
+                  <KeyRound size={16} />
+                  {changingPassword ? "Saqlanmoqda..." : "Parolni o‘zgartirish"}
+                </button>
+
                 <small>
-                  Parolni o‘zgartirish funksiyasi hozircha ishlab chiqilmoqda.
+                  Parol o‘zgargach boshqa qurilmalardagi barcha sessiyalar
+                  yopiladi.
                 </small>
-              </div>
+              </form>
             </div>
           )}
 
