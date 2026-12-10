@@ -2576,3 +2576,36 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* Application actions (task owner and student) */
+.application-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.application-card-bottom button.secondary {
+  color: #d7deea;
+  background: transparent;
+  border: 1px solid #3a4a66;
+}
+
+.application-card-bottom button.secondary:hover {
+  border-color: #ff7d91;
+  color: #ff9aab;
+  box-shadow: none;
+}
+
+.application-card-bottom button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.applicant-bio {
+  margin: 14px 0 0;
+  color: #a7b5ce;
+  font-size: 13px;
+  line-height: 1.7;
+}

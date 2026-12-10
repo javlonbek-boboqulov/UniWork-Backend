@@ -16,6 +16,7 @@ import CompanyDashboard from "./pages/CompanyDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import CreateTask from "./pages/CreateTask";
 import EditTask from "./pages/EditTask";
+import TaskApplications from "./pages/TaskApplications";
 import Tasks from "./pages/Tasks";
 import TaskDetails from "./pages/TaskDetails";
 import Applications from "./pages/Applications";
@@ -71,6 +72,10 @@ export default function App() {
           <Route
             path="/company/tasks/:taskId/edit"
             element={<EditTask />}
+          />
+          <Route
+            path="/company/tasks/:taskId/applications"
+            element={<TaskApplications />}
           />
 
           {/* Admin sahifasi */}
