@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage, setStoredUser } from "../services/api";
 
 interface UserProfile {
   id: number;
@@ -39,26 +39,8 @@ export default function Profile() {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      const token = localStorage.getItem("uniwork_token");
-
-      if (!token) {
-        setError("Tizimga qayta kiring.");
-        setLoading(false);
-        return;
-      }
-
       try {
-        const response = await fetch(`${API_URL}/users/me`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error("Profil ma'lumotlarini yuklab bo'lmadi.");
-        }
-
-        const data: UserProfile = await response.json();
+        const data = await api.get<UserProfile>("/users/me");
 
         setProfile(data);
         setFullName(data.full_name);
@@ -66,9 +48,7 @@ export default function Profile() {
         setBio(data.bio ?? "");
         setSkills(data.skills ?? "");
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Noma'lum xatolik yuz berdi."
-        );
+        setError(errorMessage(err, "Profil ma'lumotlarini yuklab bo'lmadi."));
       } finally {
         setLoading(false);
       }
@@ -78,13 +58,6 @@ export default function Profile() {
   }, []);
 
   const handleSave = async () => {
-    const token = localStorage.getItem("uniwork_token");
-
-    if (!token) {
-      setError("Tizimga qayta kiring.");
-      return;
-    }
-
     if (fullName.trim().length < 2) {
       setError("Ism kamida 2 ta belgidan iborat bo‘lishi kerak.");
       return;
@@ -100,31 +73,15 @@ export default function Profile() {
     setSuccess("");
 
     try {
-      const response = await fetch(`${API_URL}/users/me`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          full_name: fullName.trim(),
-          email: email.trim().toLowerCase(),
-          bio: bio.trim(),
-          skills: skills.trim(),
-        }),
+      const data = await api.patch<UserProfile>("/users/me", {
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        bio: bio.trim(),
+        skills: skills.trim(),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Profilni saqlashda xatolik yuz berdi."
-        );
-      }
-
       setProfile(data);
+      setStoredUser(data);
       setFullName(data.full_name);
       setEmail(data.email);
       setBio(data.bio ?? "");
@@ -132,9 +89,7 @@ export default function Profile() {
 
       setSuccess("Profil muvaffaqiyatli saqlandi!");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Saqlashda xatolik yuz berdi."
-      );
+      setError(errorMessage(err, "Profilni saqlashda xatolik yuz berdi."));
     } finally {
       setSaving(false);
     }

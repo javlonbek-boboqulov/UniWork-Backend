@@ -18,7 +18,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import {
+  api,
+  clearSession,
+  getStoredUser,
+  getToken,
+  setStoredUser,
+} from "../services/api";
 
 interface UserProfile {
   id: number;
@@ -73,50 +79,26 @@ export default function DashboardLayout() {
   const [user, setUser] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("uniwork_token");
-
-    if (!token) {
+    if (!getToken()) {
       navigate("/login", { replace: true });
       return;
     }
 
-    const savedUser = localStorage.getItem("uniwork_user");
-
+    const savedUser = getStoredUser<UserProfile>();
     if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch {
-        localStorage.removeItem("uniwork_user");
-      }
+      setUser(savedUser);
     }
 
-    async function loadUser() {
-      try {
-        const response = await fetch(`${API_URL}/users/me`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            localStorage.removeItem("uniwork_token");
-            localStorage.removeItem("uniwork_user");
-            navigate("/login", { replace: true });
-          }
-          return;
-        }
-
-        const data: UserProfile = await response.json();
-
+    // A 401 here is handled by the API client (session cleared, redirect).
+    api
+      .get<UserProfile>("/users/me")
+      .then((data) => {
         setUser(data);
-        localStorage.setItem("uniwork_user", JSON.stringify(data));
-      } catch (error) {
+        setStoredUser(data);
+      })
+      .catch((error) => {
         console.error("User profile loading error:", error);
-      }
-    }
-
-    loadUser();
+      });
   }, [navigate]);
 
   const isCompany = user?.role === "company";
@@ -143,8 +125,7 @@ export default function DashboardLayout() {
       : "ASOSIY MENYU";
 
   function logout() {
-    localStorage.removeItem("uniwork_token");
-    localStorage.removeItem("uniwork_user");
+    clearSession();
     navigate("/login", { replace: true });
   }
 

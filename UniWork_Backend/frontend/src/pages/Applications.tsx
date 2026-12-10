@@ -13,6 +13,7 @@ import {
   XCircle,
   Hourglass,
 } from "lucide-react";
+import { api, errorMessage } from "../services/api";
 
 type Task = {
   id: number;
@@ -46,36 +47,14 @@ export default function Applications() {
   const [error, setError] = useState("");
 
   async function loadApplications() {
-    const token = localStorage.getItem("uniwork_token");
-
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/v1/applications/mine",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Arizalarni yuklab bo‘lmadi.");
-      }
-
-      const data = await response.json();
+      const data = await api.get<Application[]>("/applications/mine");
       setApplications(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Server bilan bog‘lanib bo‘lmadi."
-      );
+      setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."));
     } finally {
       setLoading(false);
     }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Wallet, Clock, CheckCircle, TrendingUp } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api } from "../services/api";
 
 function Earnings() {
   const [applications, setApplications] = useState<any[]>([]);
@@ -10,19 +10,7 @@ function Earnings() {
   useEffect(() => {
     const fetchApplications = async () => {
       try {
-        const token = localStorage.getItem("uniwork_token");
-
-        const response = await fetch(`${API_URL}/applications/mine`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error("Ma'lumotlarni yuklab bo'lmadi");
-        }
-
-        const data = await response.json();
+        const data = await api.get<any[]>("/applications/mine");
         setApplications(data);
       } catch (error) {
         console.error("Earnings error:", error);

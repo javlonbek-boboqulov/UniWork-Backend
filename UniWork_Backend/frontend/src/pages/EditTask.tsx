@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save, BriefcaseBusiness } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage } from "../services/api";
+
+type TaskResponse = Partial<TaskForm> & { skills_required?: string | null };
 
 interface TaskForm {
   title: string;
@@ -34,25 +36,8 @@ export default function EditTask() {
 
   useEffect(() => {
     async function loadTask() {
-      const token = localStorage.getItem("uniwork_token");
-
-      if (!token) {
-        navigate("/login", { replace: true });
-        return;
-      }
-
       try {
-        const response = await fetch(`${API_URL}/tasks/${taskId}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data?.detail || "Topshiriq topilmadi.");
-        }
+        const data = await api.get<TaskResponse>(`/tasks/${taskId}`);
 
         setForm({
           title: data.title ?? "",
@@ -63,16 +48,14 @@ export default function EditTask() {
           estimated_days: data.estimated_days ?? 10,
         });
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Ma'lumotlarni yuklab bo'lmadi."
-        );
+        setError(errorMessage(err, "Ma'lumotlarni yuklab bo'lmadi."));
       } finally {
         setLoading(false);
       }
     }
 
     loadTask();
-  }, [taskId, navigate]);
+  }, [taskId]);
 
   function updateField(
     field: keyof TaskForm,
@@ -90,30 +73,11 @@ export default function EditTask() {
     setSaving(true);
 
     try {
-      const token = localStorage.getItem("uniwork_token");
-
-      const response = await fetch(`${API_URL}/tasks/${taskId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail || "Topshiriqni saqlashda xatolik yuz berdi."
-        );
-      }
+      await api.patch(`/tasks/${taskId}`, form);
 
       navigate("/company/dashboard", { replace: true });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Server bilan bog'lanib bo'lmadi."
-      );
+      setError(errorMessage(err, "Topshiriqni saqlashda xatolik yuz berdi."));
     } finally {
       setSaving(false);
     }

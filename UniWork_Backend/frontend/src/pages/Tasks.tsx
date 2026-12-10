@@ -31,7 +31,7 @@ type MatchTask = Task & {
   match_reason: string;
 };
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage } from "../services/api";
 
 const categories = [
   { value: "all", label: "Barchasi" },
@@ -55,71 +55,30 @@ export default function Tasks() {
   const [error, setError] = useState("");
   const [matchingLoaded, setMatchingLoaded] = useState(false);
 
-  const token = localStorage.getItem("uniwork_token");
-
   async function loadTasks() {
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/tasks/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!response.ok) {
-        throw new Error("Topshiriqlarni yuklab bo‘lmadi.");
-      }
-
-      const data = await response.json();
+      const data = await api.get<Task[] | { items?: Task[] }>("/tasks/");
       setTasks(Array.isArray(data) ? data : data.items || []);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Server bilan bog‘lanib bo‘lmadi."
-      );
+      setError(errorMessage(err, "Topshiriqlarni yuklab bo‘lmadi."));
     } finally {
       setLoading(false);
     }
   }
 
   async function loadMatching() {
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/tasks/matching/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "AI Matching natijalarini yuklab bo‘lmadi."
-        );
-      }
-
+      const data = await api.get<MatchTask[]>("/tasks/matching/me");
       setMatches(Array.isArray(data) ? data : []);
       setMatchingLoaded(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "AI Matching bilan bog‘lanib bo‘lmadi."
-      );
+      setError(errorMessage(err, "AI Matching natijalarini yuklab bo‘lmadi."));
     } finally {
       setLoading(false);
     }

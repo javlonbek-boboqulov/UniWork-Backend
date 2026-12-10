@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage } from "../services/api";
 
 interface Task {
   id: number;
@@ -35,24 +35,9 @@ export default function CompanyDashboard() {
     setError("");
 
     try {
-      const token = localStorage.getItem("uniwork_token");
-
-      const response = await fetch(`${API_URL}/tasks/mine`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Kompaniya topshiriqlarini yuklab bo'lmadi.");
-      }
-
-      const data = await response.json();
-      setTasks(data);
+      setTasks(await api.get<Task[]>("/tasks/mine"));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Xatolik yuz berdi."
-      );
+      setError(errorMessage(err, "Kompaniya topshiriqlarini yuklab bo'lmadi."));
     } finally {
       setLoading(false);
     }
@@ -73,29 +58,14 @@ export default function CompanyDashboard() {
     setError("");
 
     try {
-      const token = localStorage.getItem("uniwork_token");
-
-      const response = await fetch(`${API_URL}/tasks/${task.id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        throw new Error(
-          data?.detail || "Topshiriqni o'chirishda xatolik yuz berdi."
-        );
-      }
+      // 409 (task has an accepted application): the backend's message is shown.
+      await api.delete(`/tasks/${task.id}`);
 
       setTasks((previous) =>
         previous.filter((item) => item.id !== task.id)
       );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Server bilan bog'lanib bo'lmadi."
-      );
+      setError(errorMessage(err, "Topshiriqni o'chirishda xatolik yuz berdi."));
     } finally {
       setDeletingId(null);
     }

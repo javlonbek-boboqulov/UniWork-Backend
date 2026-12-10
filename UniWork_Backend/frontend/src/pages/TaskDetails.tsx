@@ -5,6 +5,7 @@ import {
   ArrowLeft, Clock3, Wallet, BriefcaseBusiness,
   Send, CheckCircle2
 } from "lucide-react";
+import { api, errorMessage } from "../services/api";
 
 type Task = {
   id: number;
@@ -28,68 +29,33 @@ export default function TaskDetails() {
 
   useEffect(() => {
     async function loadTask() {
-      const token = localStorage.getItem("uniwork_token");
-
-      if (!token) {
-        navigate("/login", { replace: true });
-        return;
-      }
-
       try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/v1/tasks/${taskId}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
-        if (!response.ok) throw new Error("Topshiriq topilmadi.");
-
-        setTask(await response.json());
-      } catch {
-        setError("Topshiriqni yuklab bo‘lmadi.");
+        setTask(await api.get<Task>(`/tasks/${taskId}`));
+      } catch (err) {
+        setError(errorMessage(err, "Topshiriqni yuklab bo‘lmadi."));
       } finally {
         setLoading(false);
       }
     }
 
     loadTask();
-  }, [taskId, navigate]);
+  }, [taskId]);
 
   async function applyToTask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
 
-    const token = localStorage.getItem("uniwork_token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
     setSending(true);
 
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/v1/applications/tasks/${taskId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ cover_letter: coverLetter }),
-        }
-      );
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        setMessage(data?.detail || "Ariza yuborilmadi.");
-        return;
-      }
+      await api.post(`/applications/tasks/${taskId}`, {
+        cover_letter: coverLetter,
+      });
 
       setMessage("Arizangiz muvaffaqiyatli yuborildi!");
       setCoverLetter("");
-    } catch {
-      setMessage("Server bilan bog‘lanib bo‘lmadi.");
+    } catch (err) {
+      setMessage(errorMessage(err, "Ariza yuborilmadi."));
     } finally {
       setSending(false);
     }

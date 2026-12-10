@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, BriefcaseBusiness, Send } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage } from "../services/api";
 
 export default function CreateTask() {
   const navigate = useNavigate();
@@ -36,32 +36,11 @@ export default function CreateTask() {
     setLoading(true);
 
     try {
-      const token = localStorage.getItem("uniwork_token");
-
-      const response = await fetch(`${API_URL}/tasks/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Topshiriq yaratishda xatolik yuz berdi."
-        );
-      }
+      await api.post("/tasks/", form);
 
       navigate("/company/dashboard", { replace: true });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Server bilan bog'lanib bo'lmadi."
-      );
+      setError(errorMessage(err, "Topshiriq yaratishda xatolik yuz berdi."));
     } finally {
       setLoading(false);
     }

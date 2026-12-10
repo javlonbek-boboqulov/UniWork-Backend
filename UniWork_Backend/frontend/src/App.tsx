@@ -1,5 +1,12 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -17,19 +24,32 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 
 import DashboardLayout from "./components/DashboardLayout";
+import { getToken, setUnauthorizedHandler } from "./services/api";
 
 import "./App.css";
 import "./index.css";
 
 function ProtectedLayout() {
-  const token = localStorage.getItem("uniwork_token");
+  return getToken() ? <DashboardLayout /> : <Navigate to="/login" replace />;
+}
 
-  return token ? <DashboardLayout /> : <Navigate to="/login" replace />;
+// After a 401 the API client has already cleared the session; send the
+// user to /login through the router instead of reloading the page.
+function UnauthorizedRedirect() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => navigate("/login", { replace: true }));
+    return () => setUnauthorizedHandler(null);
+  }, [navigate]);
+
+  return null;
 }
 
 export default function App() {
   return (
     <BrowserRouter>
+      <UnauthorizedRedirect />
       <Routes>
         {/* Ommaviy sahifalar */}
         <Route path="/" element={<Home />} />
