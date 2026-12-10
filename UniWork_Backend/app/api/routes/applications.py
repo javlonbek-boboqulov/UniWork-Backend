@@ -7,7 +7,12 @@ from app.db.session import get_db
 from app.models.application import TaskApplication, ApplicationStatus
 from app.models.task import Task, TaskStatus
 from app.models.user import User, UserRole
-from app.schemas.task import ApplicationCreate, ApplicationPublic, ApplicationStatusUpdate
+from app.schemas.task import (
+    ApplicationCreate,
+    ApplicationPublic,
+    ApplicationStatusUpdate,
+    TaskApplicationPublic,
+)
 from app.services.application_workflow import (
     ApplicationNotFound,
     TransitionConflict,
@@ -99,7 +104,7 @@ def my_applications(
     return db.scalars(query).all()
 
 
-@router.get("/tasks/{task_id}", response_model=list[ApplicationPublic])
+@router.get("/tasks/{task_id}", response_model=list[TaskApplicationPublic])
 def task_applications(
     task_id: int,
     db: Session = Depends(get_db),
@@ -110,9 +115,13 @@ def task_applications(
         raise HTTPException(status_code=404, detail="Topshiriq topilmadi.")
     if task.company_id != current_user.id and current_user.role != UserRole.admin:
         raise HTTPException(status_code=403, detail="Arizalarni faqat topshiriq egasi ko'ra oladi.")
-    query = select(TaskApplication).where(
-        TaskApplication.task_id == task_id
-    ).order_by(TaskApplication.created_at.desc())
+    # Applicants (and the task) come in the same query, not one per row.
+    query = (
+        select(TaskApplication)
+        .options(joinedload(TaskApplication.student), joinedload(TaskApplication.task))
+        .where(TaskApplication.task_id == task_id)
+        .order_by(TaskApplication.created_at.desc(), TaskApplication.id.desc())
+    )
     return db.scalars(query).all()
 
 

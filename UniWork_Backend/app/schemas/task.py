@@ -60,7 +60,27 @@ class ApplicationPublic(BaseModel):
     status: ApplicationStatus
     created_at: datetime
     task: TaskPublic
-    
+
+
+class ApplicantSummary(BaseModel):
+    """What a task owner sees about an applicant.
+
+    Deliberately no email or other contact details: the company decides from
+    the profile, and contact happens after acceptance.
+    """
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    skills: str | None
+    bio: str | None
+
+
+class TaskApplicationPublic(ApplicationPublic):
+    """An application as listed for the task owner, with the applicant."""
+    student: ApplicantSummary
+
+
 class TaskMatchResult(TaskPublic):
     match_score: int
     matched_skills: list[str]
