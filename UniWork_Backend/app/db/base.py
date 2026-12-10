@@ -1,5 +1,6 @@
 from app.models.user import User
 from app.models.task import Task
 from app.models.application import TaskApplication
+from app.models.login_attempt import LoginAttempt
 
-__all__ = ["User", "Task", "TaskApplication"]
+__all__ = ["User", "Task", "TaskApplication", "LoginAttempt"]
