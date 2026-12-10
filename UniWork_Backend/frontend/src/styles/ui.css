@@ -1,0 +1,362 @@
+/* Shared UI components (src/components/ui). */
+
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 10px 18px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font-family: var(--font-text);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #13204a;
+}
+
+.btn-accent {
+  background: var(--red);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: #c01d33;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.btn-danger {
+  background: var(--surface);
+  border-color: var(--red);
+  color: var(--red-text);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--red-soft);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--paper);
+  border-color: var(--grid);
+}
+
+.btn-sm {
+  padding: 8px 14px;
+  font-size: var(--fs-14);
+}
+
+.btn-icon {
+  width: var(--tap);
+  padding: 0;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ---------- Card (a sheet of paper) ---------- */
+.sheet {
+  position: relative;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sheet);
+}
+
+/* ---------- Tag ---------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 11px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-tag);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.tag-red {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+.tag-green {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+
+.tag-amber {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber-text);
+}
+
+/* ---------- Stamp ---------- */
+.stamp {
+  --stamp-color: var(--ink);
+  --stamp-text: var(--ink);
+  --stamp-bg: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border: 3px solid var(--stamp-color);
+  border-radius: 6px;
+  background: var(--stamp-bg);
+  color: var(--stamp-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-14);
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-7deg);
+  box-shadow: inset 0 0 0 2px var(--stamp-bg), inset 0 0 0 3px var(--stamp-color);
+}
+
+.stamp-amber {
+  --stamp-color: var(--amber);
+  --stamp-text: var(--amber-text);
+  --stamp-bg: var(--amber-soft);
+}
+
+.stamp-green {
+  --stamp-color: var(--green);
+  --stamp-text: var(--green-text);
+  --stamp-bg: var(--green-soft);
+}
+
+.stamp-red {
+  --stamp-color: var(--red);
+  --stamp-text: var(--red-text);
+  --stamp-bg: #fff;
+}
+
+.stamp-ink {
+  --stamp-color: var(--ink-muted);
+  --stamp-text: var(--ink-soft);
+  --stamp-bg: var(--surface);
+}
+
+/* ---------- Input ---------- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field-control {
+  position: relative;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--ink-muted);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 1.4;
+}
+
+.input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.input:hover {
+  border-color: var(--ink);
+}
+
+.input:focus-visible {
+  border-color: var(--ink);
+  outline: 3px solid var(--red);
+  outline-offset: 1px;
+}
+
+.field-invalid .input {
+  border-color: var(--red);
+}
+
+.has-trailing .input {
+  padding-right: 54px;
+}
+
+.field-trailing {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+}
+
+.field-trailing .btn {
+  border-color: transparent;
+  box-shadow: none;
+  min-height: var(--tap);
+}
+
+.textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+
+.field-hint {
+  font-size: var(--fs-13);
+  color: var(--ink-muted);
+}
+
+.field-error {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--red-text);
+}
+
+/* ---------- Notices ---------- */
+.notice {
+  padding: 12px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-control-sm);
+  background: var(--surface);
+  font-size: var(--fs-14);
+  line-height: 1.45;
+}
+
+.notice-error {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+.notice-success {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+
+/* ---------- EmptyState ---------- */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-state h3 {
+  font-size: var(--fs-18);
+}
+
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.empty-state-text {
+  max-width: 46ch;
+  color: var(--ink-soft);
+  font-size: var(--fs-16);
+}
+
+.empty-state-action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.empty-state-error {
+  border-style: solid;
+  border-color: var(--red);
+}
+
+.empty-state-error .empty-state-icon {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+/* ---------- Loading ---------- */
+.loader {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 220px;
+  color: var(--ink-soft);
+}
+
+/* A still pencil line: no spinner, the stamp is the only animation. */
+.loader-line {
+  width: 120px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ink) 0 40%, var(--grid) 40%);
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-control-sm);
+  background: var(--grid);
+}
