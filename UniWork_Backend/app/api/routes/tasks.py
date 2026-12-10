@@ -71,6 +71,7 @@ def my_company_tasks(
 
     query = (
         select(Task)
+        .options(joinedload(Task.company))
         .where(Task.company_id == current_user.id)
         .order_by(Task.created_at.desc())
     )
@@ -137,6 +138,7 @@ def recommend_tasks(
 
     tasks = db.scalars(
         select(Task)
+        .options(joinedload(Task.company))
         .where(Task.status == TaskStatus.open)
         .order_by(Task.created_at.desc())
     ).all()
@@ -174,7 +176,7 @@ def get_task(
     task_id: int,
     db: Session = Depends(get_db),
 ):
-    task = db.get(Task, task_id)
+    task = db.get(Task, task_id, options=[joinedload(Task.company)])
 
     if not task:
         raise HTTPException(

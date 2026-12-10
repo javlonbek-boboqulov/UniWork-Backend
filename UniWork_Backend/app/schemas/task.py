@@ -40,6 +40,8 @@ class TaskPublic(BaseModel):
     estimated_days: int
     status: TaskStatus
     created_at: datetime
+    # The posting company's display name (no email or other contact data).
+    company_name: str | None = None
 
 
 class ApplicationCreate(BaseModel):
