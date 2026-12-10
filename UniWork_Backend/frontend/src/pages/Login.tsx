@@ -16,8 +16,7 @@ import {
   ApiError,
   api,
   apiRequest,
-  errorMessage,
-  formatRetryAfter,
+  errorMessageWithRetry,
   setSession,
 } from "../services/api";
 
@@ -29,13 +28,8 @@ function loginErrorMessage(err: unknown): string {
     if (err.status === 401) {
       return "Email yoki parol noto'g'ri. Qaytadan tekshiring.";
     }
-    if (err.status === 429) {
-      return err.retryAfter
-        ? `Juda ko'p muvaffaqiyatsiz urinish. ${formatRetryAfter(err.retryAfter)}dan keyin qayta urinib ko'ring.`
-        : err.message;
-    }
   }
-  return errorMessage(err, "Kirishda xatolik yuz berdi.");
+  return errorMessageWithRetry(err, "Kirishda xatolik yuz berdi.");
 }
 
 export default function Login() {

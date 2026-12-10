@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   User,
   Mail,
@@ -7,11 +7,13 @@ import {
   Code,
   Save,
   Loader2,
+  Lock,
   CheckCircle,
   AlertCircle,
 } from "lucide-react";
 
-import { api, errorMessage, setStoredUser } from "../services/api";
+import { api, errorMessageWithRetry, setStoredUser } from "../services/api";
+import { useCurrentUser } from "../services/currentUser";
 
 interface UserProfile {
   id: number;
@@ -24,38 +26,27 @@ interface UserProfile {
   created_at: string;
 }
 
+function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 export default function Profile() {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  // ProtectedLayout has already loaded GET /users/me; start from that user.
+  const { user, setUser } = useCurrentUser();
+  const [profile, setProfile] = useState<UserProfile>(user as UserProfile);
 
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [bio, setBio] = useState("");
-  const [skills, setSkills] = useState("");
+  const [fullName, setFullName] = useState(user.full_name);
+  const [email, setEmail] = useState(user.email);
+  const [bio, setBio] = useState(user.bio ?? "");
+  const [skills, setSkills] = useState(user.skills ?? "");
+  const [currentPassword, setCurrentPassword] = useState("");
 
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const data = await api.get<UserProfile>("/users/me");
-
-        setProfile(data);
-        setFullName(data.full_name);
-        setEmail(data.email);
-        setBio(data.bio ?? "");
-        setSkills(data.skills ?? "");
-      } catch (err) {
-        setError(errorMessage(err, "Profil ma'lumotlarini yuklab bo'lmadi."));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProfile();
-  }, []);
+  // The backend asks for the current password only when the email changes.
+  const emailChanged = normalizeEmail(email) !== normalizeEmail(profile.email);
 
   const handleSave = async () => {
     if (fullName.trim().length < 2) {
@@ -68,6 +59,11 @@ export default function Profile() {
       return;
     }
 
+    if (emailChanged && !currentPassword) {
+      setError("Email'ni o‘zgartirish uchun joriy parolni kiriting.");
+      return;
+    }
+
     setSaving(true);
     setError("");
     setSuccess("");
@@ -75,13 +71,16 @@ export default function Profile() {
     try {
       const data = await api.patch<UserProfile>("/users/me", {
         full_name: fullName.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizeEmail(email),
         bio: bio.trim(),
         skills: skills.trim(),
+        ...(emailChanged ? { current_password: currentPassword } : {}),
       });
 
       setProfile(data);
+      setUser(data);
       setStoredUser(data);
+      setCurrentPassword("");
       setFullName(data.full_name);
       setEmail(data.email);
       setBio(data.bio ?? "");
@@ -89,29 +88,12 @@ export default function Profile() {
 
       setSuccess("Profil muvaffaqiyatli saqlandi!");
     } catch (err) {
-      setError(errorMessage(err, "Profilni saqlashda xatolik yuz berdi."));
+      // A wrong current password is 403: shown here, no logout.
+      setError(errorMessageWithRetry(err, "Profilni saqlashda xatolik yuz berdi."));
     } finally {
       setSaving(false);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="profile-loading">
-        <Loader2 className="spin" size={28} />
-        <p>Profil yuklanmoqda...</p>
-      </div>
-    );
-  }
-
-  if (!profile) {
-    return (
-      <div className="profile-message error">
-        <AlertCircle size={18} />
-        {error || "Profil topilmadi."}
-      </div>
-    );
-  }
 
   return (
     <div className="profile-page">
@@ -169,6 +151,25 @@ export default function Profile() {
               />
             </div>
           </div>
+
+          {emailChanged && (
+            <div className="profile-field">
+              <label htmlFor="profile-current-password">Joriy parol</label>
+              <div className="profile-readonly">
+                <Lock size={17} />
+                <input
+                  id="profile-current-password"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Email'ni o‘zgartirish uchun"
+                  autoComplete="current-password"
+                  maxLength={128}
+                  disabled={saving}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="profile-field">
             <label>Foydalanuvchi turi</label>

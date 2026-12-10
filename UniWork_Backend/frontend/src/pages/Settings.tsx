@@ -10,13 +10,7 @@ import {
   KeyRound,
 } from "lucide-react";
 
-import {
-  ApiError,
-  api,
-  errorMessage,
-  formatRetryAfter,
-  setSession,
-} from "../services/api";
+import { api, errorMessageWithRetry, setSession } from "../services/api";
 
 import {
   MAX_PASSWORD,
@@ -26,12 +20,6 @@ import {
 
 type TokenResponse = { access_token: string; token_type: string };
 
-function passwordChangeErrorMessage(err: unknown): string {
-  if (err instanceof ApiError && err.status === 429 && err.retryAfter) {
-    return `Juda ko'p muvaffaqiyatsiz urinish. ${formatRetryAfter(err.retryAfter)}dan keyin qayta urinib ko'ring.`;
-  }
-  return errorMessage(err, "Parolni o‘zgartirib bo‘lmadi.");
-}
 
 function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -77,7 +65,7 @@ function Settings() {
       );
     } catch (err) {
       // A wrong current password is 403: the API client does not log out.
-      setPasswordError(passwordChangeErrorMessage(err));
+      setPasswordError(errorMessageWithRetry(err, "Parolni o‘zgartirib bo‘lmadi."));
     } finally {
       setChangingPassword(false);
     }

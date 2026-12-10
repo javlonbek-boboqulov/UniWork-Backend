@@ -222,3 +222,11 @@ export function formatRetryAfter(seconds: number): string {
   if (seconds >= 60) return `${Math.ceil(seconds / 60)} daqiqa`;
   return `${Math.max(1, seconds)} soniya`;
 }
+
+/** errorMessage, but a 429 with Retry-After says how long to wait. */
+export function errorMessageWithRetry(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.status === 429 && error.retryAfter) {
+    return `Juda ko'p muvaffaqiyatsiz urinish. ${formatRetryAfter(error.retryAfter)}dan keyin qayta urinib ko'ring.`;
+  }
+  return errorMessage(error, fallback);
+}

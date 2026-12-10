@@ -8,6 +8,7 @@ import {
   api,
   apiBaseUrl,
   apiRequest,
+  errorMessageWithRetry,
   formatValidationErrors,
   setUnauthorizedHandler,
 } from "./api";
@@ -218,6 +219,16 @@ describe("429", () => {
     expect(error.status).toBe(429);
     expect(error.message).toBe("Juda ko'p urinish.");
     expect(error.retryAfter).toBe(120);
+  });
+
+  it("says how long to wait when Retry-After is known", () => {
+    const withWait = new ApiError("Juda ko'p urinish.", 429, null, 840);
+    expect(errorMessageWithRetry(withWait, "x")).toBe(
+      "Juda ko'p muvaffaqiyatsiz urinish. 14 daqiqadan keyin qayta urinib ko'ring."
+    );
+    const withoutWait = new ApiError("Juda ko'p urinish.", 429);
+    expect(errorMessageWithRetry(withoutWait, "x")).toBe("Juda ko'p urinish.");
+    expect(errorMessageWithRetry(new ApiError("Joriy parol noto'g'ri.", 403), "x")).toBe("Joriy parol noto'g'ri.");
   });
 
   it("leaves retryAfter null without the header", async () => {
