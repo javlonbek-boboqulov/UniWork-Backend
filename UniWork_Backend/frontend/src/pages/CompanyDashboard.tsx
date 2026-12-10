@@ -36,20 +36,26 @@ export default function CompanyDashboard() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [changingId, setChangingId] = useState<number | null>(null);
 
-  async function loadTasks() {
-    setError("");
-
-    try {
-      setTasks(await api.get<Task[]>("/tasks/mine"));
-    } catch (err) {
-      setError(errorMessage(err, "Kompaniya topshiriqlarini yuklab bo'lmadi."));
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadTasks();
+    let cancelled = false;
+
+    api
+      .get<Task[]>("/tasks/mine")
+      .then((data) => {
+        if (!cancelled) setTasks(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(errorMessage(err, "Kompaniya topshiriqlarini yuklab bo'lmadi."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function deleteTask(task: Task) {

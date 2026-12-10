@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FileText,
@@ -46,23 +46,29 @@ export default function Applications() {
   const [actionError, setActionError] = useState("");
   const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
 
-  async function loadApplications() {
+  // State is set only after the request answers, so the effect below does
+  // not set state synchronously; loadApplications (buttons) resets first.
+  const fetchApplications = useCallback(
+    () =>
+      api
+        .get<Application[]>("/applications/mine")
+        .then((data) => setApplications(Array.isArray(data) ? data : []))
+        .catch((err) =>
+          setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."))
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
+
+  function loadApplications() {
     setLoading(true);
     setError("");
-
-    try {
-      const data = await api.get<Application[]>("/applications/mine");
-      setApplications(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."));
-    } finally {
-      setLoading(false);
-    }
+    fetchApplications();
   }
 
   useEffect(() => {
-    loadApplications();
-  }, []);
+    fetchApplications();
+  }, [fetchApplications]);
 
   async function withdrawApplication(application: Application) {
     const title = application.task?.title || `Topshiriq #${application.task_id}`;

@@ -58,27 +58,33 @@ export default function TaskApplications() {
   const [actionError, setActionError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [taskData, applicationData] = await Promise.all([
+  // Sets state only after the requests answer (see load).
+  const fetchAll = useCallback(
+    () =>
+      Promise.all([
         api.get<Task>(`/tasks/${taskId}`),
         api.get<TaskApplication[]>(`/applications/tasks/${taskId}`),
-      ]);
-      setTask(taskData);
-      setApplications(applicationData);
-    } catch (err) {
-      setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."));
-    } finally {
-      setLoading(false);
-    }
-  }, [taskId]);
+      ])
+        .then(([taskData, applicationData]) => {
+          setTask(taskData);
+          setApplications(applicationData);
+        })
+        .catch((err) =>
+          setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."))
+        )
+        .finally(() => setLoading(false)),
+    [taskId]
+  );
+
+  function load() {
+    setLoading(true);
+    setError("");
+    return fetchAll();
+  }
 
   useEffect(() => {
-    load();
-  }, [load]);
+    fetchAll();
+  }, [fetchAll]);
 
   const pending = applications.filter((app) => app.status === "pending");
   const acceptedCount = applications.filter(

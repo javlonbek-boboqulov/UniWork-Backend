@@ -26,26 +26,32 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-  const loadCompanies = useCallback(async () => {
+  // Sets state only after the request answers (see loadCompanies).
+  const fetchCompanies = useCallback(
+    () =>
+      api
+        .get<Company[]>("/users/admin/companies")
+        .then(setCompanies)
+        .catch((err) =>
+          setError(
+            err instanceof ApiError && err.status === 403
+              ? "Admin huquqi talab qilinadi."
+              : errorMessage(err, "Kompaniyalarni yuklab bo'lmadi.")
+          )
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
+
+  function loadCompanies() {
     setLoading(true);
     setError("");
-
-    try {
-      setCompanies(await api.get<Company[]>("/users/admin/companies"));
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 403
-          ? "Admin huquqi talab qilinadi."
-          : errorMessage(err, "Kompaniyalarni yuklab bo'lmadi.")
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return fetchCompanies();
+  }
 
   useEffect(() => {
-    loadCompanies();
-  }, [loadCompanies]);
+    fetchCompanies();
+  }, [fetchCompanies]);
 
   async function updateStatus(
     companyId: number,

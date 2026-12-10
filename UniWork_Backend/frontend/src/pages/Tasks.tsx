@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -55,18 +55,24 @@ export default function Tasks() {
   const [error, setError] = useState("");
   const [matchingLoaded, setMatchingLoaded] = useState(false);
 
-  async function loadTasks() {
+  // Sets state only after the request answers, so the mount effect does
+  // not set state synchronously; loadTasks (buttons) resets first.
+  const fetchTasks = useCallback(
+    () =>
+      api
+        .get<Task[] | { items?: Task[] }>("/tasks/")
+        .then((data) => setTasks(Array.isArray(data) ? data : data.items || []))
+        .catch((err) =>
+          setError(errorMessage(err, "Topshiriqlarni yuklab bo‘lmadi."))
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
+
+  function loadTasks() {
     setLoading(true);
     setError("");
-
-    try {
-      const data = await api.get<Task[] | { items?: Task[] }>("/tasks/");
-      setTasks(Array.isArray(data) ? data : data.items || []);
-    } catch (err) {
-      setError(errorMessage(err, "Topshiriqlarni yuklab bo‘lmadi."));
-    } finally {
-      setLoading(false);
-    }
+    fetchTasks();
   }
 
   async function loadMatching() {
@@ -85,14 +91,16 @@ export default function Tasks() {
   }
 
   useEffect(() => {
-    loadTasks();
-  }, []);
+    fetchTasks();
+  }, [fetchTasks]);
 
-  useEffect(() => {
-    if (mode === "matching" && !matchingLoaded) {
+  // Matching results load the first time the user opens that tab.
+  function showMatching() {
+    setMode("matching");
+    if (!matchingLoaded) {
       loadMatching();
     }
-  }, [mode]);
+  }
 
   const filteredTasks = useMemo(() => {
     const source: Task[] = mode === "matching" ? matches : tasks;
@@ -166,7 +174,7 @@ export default function Tasks() {
 
         <button
           className={mode === "matching" ? "active" : ""}
-          onClick={() => setMode("matching")}
+          onClick={showMatching}
         >
           <Sparkles size={17} />
           AI Matching
