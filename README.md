@@ -156,6 +156,8 @@ Vite will print the local development URL in the terminal.
 
 The frontend calls the backend at `http://127.0.0.1:8000/api/v1` by default. To use another address, copy [`frontend/.env.example`](UniWork_Backend/frontend/.env.example) to `frontend/.env.local` and set `VITE_API_URL`. All requests go through [`src/services/api.ts`](UniWork_Backend/frontend/src/services/api.ts), which adds the token and logs the user out on `401` (never on `403`).
 
+Signed-in pages load the user from `GET /users/me` first and are guarded by role: a student who opens `/company/*`, a company that opens a student page, or a non-admin who opens `/admin/*` is sent to their own dashboard. This only shapes the interface; the backend checks every permission itself.
+
 Frontend unit tests (Vitest):
 
 ```bash
@@ -242,18 +244,16 @@ Without `TEST_MYSQL_URL` the MySQL tests are skipped on a developer machine but 
 
 - **tests**: `python -m pytest -q` on Python 3.11 and 3.14.
 - **mysql-race**: `python -m pytest -m mysql` against a throwaway `mysql:8.0` service container. Its passwords exist only inside that container and are not secrets. The job also checks that the test user can reach only `uniwork_test`.
-- **frontend**: `npm ci`, `npm run build` (type-check and production build) and `npm test` (Vitest).
+- **frontend**: `npm ci`, `npm run lint` (oxlint, warnings fail the job), `npm run build` (type-check and production build) and `npm test` (Vitest).
 
 CI uses `APP_ENV=test` and the same test `SECRET_KEY` as `tests/conftest.py`. It never reads a real `.env` file.
 
 ## Known issues and follow-ups
 
-- **Frontend counts accepted applications on cancelled tasks as active.** `frontend/src/pages/Earnings.tsx` and `frontend/src/pages/Dashboard.tsx` count every application with `status === "accepted"`. Since an accepted application stays `accepted` when its task is cancelled, both pages should count `app.status === "accepted" && app.task.status !== "cancelled"`.
 - **Completed and cancelled tasks can still be edited.** `PATCH /tasks/{id}` can still change the title, description, budget and other details of a finished task. Whether to forbid this is still to be decided.
-- **Frontend lint is not part of CI yet.** `npm run lint` (oxlint) exits successfully but reports warnings: `react(set-state-in-effect)` in several pages and `react-hooks(exhaustive-deps)` in `Tasks.tsx`. Once these are fixed, add `npm run lint` to the `frontend` CI job.
-- **Profile page cannot change the email any more.** `PATCH /users/me` now requires `current_password` when the email changes, and `frontend/src/pages/Profile.tsx` has no password field. Saving with an unchanged email still works. Add a "current password" input that appears when the email field differs from the loaded email, and send it as `current_password`.
-- **No password change screen.** `POST /users/me/password` exists, but the frontend does not use it yet. After a successful change the frontend must store the returned `access_token`, because every older token stops working.
 - **Email change keeps `is_verified`.** When email verification is added, changing the email should reset `is_verified`.
+- **Notification settings are not saved.** The two switches on the Settings page ("Email bildirishnomalar", "Ariza bildirishnomalari") only change local page state; there is no backend endpoint for them yet, and the page says so.
+- **Top bar search and notifications do nothing.** The search box and the bell in `DashboardLayout.tsx` are visual only.
 
 ## Security notes
 
