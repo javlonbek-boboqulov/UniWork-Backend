@@ -19,6 +19,7 @@ import {
 import { useEffect, useState } from "react";
 
 import {
+  ApiError,
   api,
   clearSession,
   getStoredUser,
@@ -97,7 +98,9 @@ export default function DashboardLayout() {
         setStoredUser(data);
       })
       .catch((error) => {
-        console.error("User profile loading error:", error);
+        if (!(error instanceof ApiError && error.status === 401)) {
+          console.error("User profile loading error:", error);
+        }
       });
   }, [navigate]);
 
