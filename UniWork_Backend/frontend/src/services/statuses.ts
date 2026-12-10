@@ -19,3 +19,17 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 export function taskStatusLabel(status: string): string {
   return TASK_STATUS_LABELS[status] ?? status;
 }
+
+type ApplicationWithTask = {
+  status: string;
+  task?: { status?: string } | null;
+};
+
+/**
+ * An accepted application counts as active work only while its task is not
+ * cancelled: cancelling a task keeps the accepted application "accepted"
+ * (it records who was hired), but nothing is being done or earned any more.
+ */
+export function isActiveAccepted(application: ApplicationWithTask): boolean {
+  return application.status === "accepted" && application.task?.status !== "cancelled";
+}

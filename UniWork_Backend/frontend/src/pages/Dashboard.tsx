@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { api, errorMessage, setStoredUser } from "../services/api";
+import { isActiveAccepted } from "../services/statuses";
 
 type UserProfile = {
   id: number;
@@ -39,6 +40,7 @@ type Application = {
   id: number;
   task_id: number;
   status: "pending" | "accepted" | "rejected" | "withdrawn";
+  task?: { status?: string } | null;
 };
 
 type MatchTask = {
@@ -130,9 +132,7 @@ export default function Dashboard() {
     (app) => app.status === "pending"
   ).length;
 
-  const acceptedCount = applications.filter(
-    (app) => app.status === "accepted"
-  ).length;
+  const acceptedCount = applications.filter(isActiveAccepted).length;
 
   const rejectedCount = applications.filter(
     (app) => app.status === "rejected"

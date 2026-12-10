@@ -2,15 +2,22 @@ import { useEffect, useState } from "react";
 import { Wallet, Clock, CheckCircle, TrendingUp } from "lucide-react";
 
 import { api } from "../services/api";
+import { isActiveAccepted } from "../services/statuses";
+
+type Application = {
+  id: number;
+  status: string;
+  task?: { status?: string } | null;
+};
 
 function Earnings() {
-  const [applications, setApplications] = useState<any[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchApplications = async () => {
       try {
-        const data = await api.get<any[]>("/applications/mine");
+        const data = await api.get<Application[]>("/applications/mine");
         setApplications(data);
       } catch (error) {
         console.error("Earnings error:", error);
@@ -22,9 +29,7 @@ function Earnings() {
     fetchApplications();
   }, []);
 
-  const acceptedApplications = applications.filter(
-    (app) => app.status === "accepted"
-  );
+  const acceptedApplications = applications.filter(isActiveAccepted);
 
   return (
     <div className="earnings-page">
