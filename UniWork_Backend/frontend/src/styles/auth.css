@@ -1,0 +1,100 @@
+/* Login and register: one white sheet on squared paper. */
+.auth {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-top {
+  display: flex;
+  justify-content: center;
+  padding: 28px 16px 8px;
+}
+
+.auth-main {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 16px;
+  padding: 20px 16px 48px;
+}
+
+.auth-sheet {
+  width: min(100%, 420px);
+  padding: 32px 28px 26px;
+  box-shadow: var(--shadow-hard);
+}
+
+.auth-sheet h1 {
+  font-size: var(--fs-28);
+}
+
+.auth-sub {
+  margin: 8px 0 22px;
+  color: var(--ink-soft);
+}
+
+.auth-sheet > .notice {
+  margin-bottom: 16px;
+}
+
+.segment-block {
+  display: flex;
+  width: 100%;
+}
+
+.segment-block button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.auth-form > .btn {
+  margin-top: 4px;
+}
+
+.auth-footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--rule);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.auth-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 4px;
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.auth-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 12px;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .auth-top {
+    padding-top: 18px;
+  }
+
+  .auth-sheet {
+    padding: 26px 18px 20px;
+  }
+}

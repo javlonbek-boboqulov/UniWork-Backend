@@ -34,6 +34,7 @@ import "./styles/motion.css";
 import "./styles/ui.css";
 import "./styles/layout.css";
 import "./styles/landing.css";
+import "./styles/auth.css";
 import "./App.css";
 
 // After a 401 the API client has already cleared the session; send the
