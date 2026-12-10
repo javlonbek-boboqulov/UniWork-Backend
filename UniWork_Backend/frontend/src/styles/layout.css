@@ -1,0 +1,326 @@
+/* App shell: notebook header, page title band, phone tab bar. */
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 50;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ---------- Logo ---------- */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-family: var(--font-display);
+  font-size: var(--fs-22);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.logo span {
+  color: var(--red);
+}
+
+/* ---------- Header ---------- */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 2px solid var(--ink);
+}
+
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 72px;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav-link:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.app-nav-link.active {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+
+.app-nav-cta {
+  margin-left: 8px;
+}
+
+.app-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.app-avatar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 2px 10px 2px 2px;
+  border-radius: 24px;
+  text-decoration: none;
+}
+
+.app-avatar-link:hover,
+.app-avatar-link.active {
+  background: var(--surface);
+}
+
+.app-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--fs-16);
+  font-weight: 800;
+}
+
+.app-account-text {
+  display: grid;
+  line-height: 1.25;
+}
+
+.app-account-text strong {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+}
+
+.app-account-text small {
+  color: var(--ink-muted);
+  font-size: var(--fs-13);
+}
+
+.app-main {
+  flex: 1;
+  padding-bottom: 56px;
+}
+
+.app-footer {
+  display: none;
+}
+
+.app-tabbar {
+  display: none;
+}
+
+/* ---------- Page title band (squared paper) ---------- */
+.page-band {
+  border-bottom: 1.5px solid var(--grid);
+  padding: 36px 0 30px;
+}
+
+.page-band-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.page-band h1 {
+  font-size: var(--fs-40);
+}
+
+.page-band-sub {
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: var(--fs-18);
+}
+
+.page-body {
+  padding-top: 32px;
+}
+
+/* ---------- Legacy pages (redesigned in the next PR) ---------- */
+.legacy-frame {
+  padding-top: 28px;
+}
+
+.legacy-page {
+  padding: 28px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sheet);
+  background: #060a14;
+  color: #f5f5ff;
+  font-family: var(--font-text);
+}
+
+.legacy-page h1,
+.legacy-page h2,
+.legacy-page h3 {
+  color: inherit;
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 960px) {
+  .app-header-inner {
+    gap: 14px;
+  }
+
+  .app-account-text {
+    display: none;
+  }
+
+  .app-avatar-link {
+    padding: 2px;
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 640px) {
+  .app-header-inner {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    min-height: 60px;
+  }
+
+  .app-account-extra {
+    display: none;
+  }
+
+  /* Students use the tab bar; companies and admins get a scrolling row. */
+  .app-nav-student {
+    display: none;
+  }
+
+  .app-nav {
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .page-band {
+    padding: 24px 0 20px;
+  }
+
+  .page-band h1 {
+    font-size: var(--fs-28);
+  }
+
+  .page-band-sub {
+    font-size: var(--fs-16);
+  }
+
+  .page-body {
+    padding-top: 20px;
+  }
+
+  .legacy-frame {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .legacy-page {
+    padding: 16px;
+    border-width: 0 0 1.5px;
+  }
+
+  .app-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 12px 0 20px;
+    border-top: 1.5px solid var(--grid);
+  }
+
+  .app-footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--ink-soft);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .has-tabbar {
+    padding-bottom: 68px;
+  }
+
+  .app-tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 2px solid var(--ink);
+    background: var(--surface);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .app-tab {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 64px;
+    color: var(--ink-muted);
+    font-size: var(--fs-13);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .app-tab.active {
+    color: var(--red-text);
+    box-shadow: inset 0 3px 0 var(--red);
+  }
+}
