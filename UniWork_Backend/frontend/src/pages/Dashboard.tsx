@@ -14,7 +14,8 @@ import {
   XCircle,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage, setStoredUser } from "../services/api";
+import { isActiveAccepted } from "../services/statuses";
 
 type UserProfile = {
   id: number;
@@ -39,6 +40,7 @@ type Application = {
   id: number;
   task_id: number;
   status: "pending" | "accepted" | "rejected" | "withdrawn";
+  task?: { status?: string } | null;
 };
 
 type MatchTask = {
@@ -65,38 +67,17 @@ export default function Dashboard() {
   const [matchingError, setMatchingError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("uniwork_token");
-
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
-    const headers = {
-      Authorization: `Bearer ${token}`,
-    };
-
     async function loadCurrentUser() {
       try {
-        const response = await fetch(`${API_URL}/users/me`, {
-          headers,
-        });
-
-        if (!response.ok) {
-          throw new Error("Profil ma'lumotlarini yuklab bo‘lmadi.");
-        }
-
-        const data: UserProfile = await response.json();
+        const data = await api.get<UserProfile>("/users/me");
 
         setUser(data);
 
         // Yangi profil ma'lumotlarini localStorage bilan ham sinxronlash
-        localStorage.setItem("uniwork_user", JSON.stringify(data));
+        setStoredUser(data);
       } catch (err) {
         setUserError(
-          err instanceof Error
-            ? err.message
-            : "Foydalanuvchi ma'lumotlarini yuklashda xatolik."
+          errorMessage(err, "Foydalanuvchi ma'lumotlarini yuklashda xatolik.")
         );
       } finally {
         setUserLoading(false);
@@ -105,15 +86,7 @@ export default function Dashboard() {
 
     async function loadTasks() {
       try {
-        const response = await fetch(`${API_URL}/tasks/`, {
-          headers,
-        });
-
-        if (!response.ok) {
-          throw new Error("Topshiriqlarni yuklab bo‘lmadi.");
-        }
-
-        const data = await response.json();
+        const data = await api.get<Task[] | { items?: Task[] }>("/tasks/");
 
         setTasks(Array.isArray(data) ? data : data.items || []);
       } catch {
@@ -125,15 +98,7 @@ export default function Dashboard() {
 
     async function loadApplications() {
       try {
-        const response = await fetch(`${API_URL}/applications/mine`, {
-          headers,
-        });
-
-        if (!response.ok) {
-          throw new Error("Arizalarni yuklab bo‘lmadi.");
-        }
-
-        const data = await response.json();
+        const data = await api.get<Application[]>("/applications/mine");
 
         setApplications(Array.isArray(data) ? data : []);
       } catch {
@@ -145,30 +110,13 @@ export default function Dashboard() {
 
     async function loadMatching() {
       try {
-        const response = await fetch(
-          `${API_URL}/tasks/matching/me`,
-          { headers }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            typeof data.detail === "string"
-              ? data.detail
-              : "Matching ma'lumotlari yuklanmadi."
-          );
-        }
+        const data = await api.get<MatchTask[]>("/tasks/matching/me");
 
         const results: MatchTask[] = Array.isArray(data) ? data : [];
 
         setMatchingCount(results.length);
       } catch (err) {
-        setMatchingError(
-          err instanceof Error
-            ? err.message
-            : "AI Matching ishlamadi."
-        );
+        setMatchingError(errorMessage(err, "AI Matching ishlamadi."));
       } finally {
         setMatchingLoading(false);
       }
@@ -184,9 +132,7 @@ export default function Dashboard() {
     (app) => app.status === "pending"
   ).length;
 
-  const acceptedCount = applications.filter(
-    (app) => app.status === "accepted"
-  ).length;
+  const acceptedCount = applications.filter(isActiveAccepted).length;
 
   const rejectedCount = applications.filter(
     (app) => app.status === "rejected"

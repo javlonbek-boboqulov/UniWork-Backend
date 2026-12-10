@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { ApiError, api, errorMessage } from "../services/api";
 
 interface Company {
   id: number;
@@ -26,41 +26,32 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-  const loadCompanies = useCallback(async () => {
+  // Sets state only after the request answers (see loadCompanies).
+  const fetchCompanies = useCallback(
+    () =>
+      api
+        .get<Company[]>("/users/admin/companies")
+        .then(setCompanies)
+        .catch((err) =>
+          setError(
+            err instanceof ApiError && err.status === 403
+              ? "Admin huquqi talab qilinadi."
+              : errorMessage(err, "Kompaniyalarni yuklab bo'lmadi.")
+          )
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
+
+  function loadCompanies() {
     setLoading(true);
     setError("");
-
-    try {
-      const token = localStorage.getItem("uniwork_token");
-
-      const response = await fetch(`${API_URL}/users/admin/companies`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          response.status === 403
-            ? "Admin huquqi talab qilinadi."
-            : "Kompaniyalarni yuklab bo'lmadi."
-        );
-      }
-
-      const data: Company[] = await response.json();
-      setCompanies(data);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Xatolik yuz berdi."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return fetchCompanies();
+  }
 
   useEffect(() => {
-    loadCompanies();
-  }, [loadCompanies]);
+    fetchCompanies();
+  }, [fetchCompanies]);
 
   async function updateStatus(
     companyId: number,
@@ -77,33 +68,13 @@ export default function AdminDashboard() {
     setError("");
 
     try {
-      const token = localStorage.getItem("uniwork_token");
-
-      const response = await fetch(
-        `${API_URL}/users/admin/companies/${companyId}/status?new_status=${newStatus}`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+      await api.patch(
+        `/users/admin/companies/${companyId}/status?new_status=${newStatus}`
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Kompaniya holatini yangilab bo'lmadi."
-        );
-      }
 
       await loadCompanies();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Xatolik yuz berdi."
-      );
+      setError(errorMessage(err, "Kompaniya holatini yangilab bo'lmadi."));
     } finally {
       setUpdatingId(null);
     }

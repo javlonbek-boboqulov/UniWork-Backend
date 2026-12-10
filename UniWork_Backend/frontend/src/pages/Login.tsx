@@ -12,7 +12,25 @@ import {
   Building2,
 } from "lucide-react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import {
+  ApiError,
+  api,
+  apiRequest,
+  errorMessageWithRetry,
+  setSession,
+} from "../services/api";
+
+type TokenResponse = { access_token: string; token_type: string };
+type UserProfile = { id: number; role: string };
+
+function loginErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 401) {
+      return "Email yoki parol noto'g'ri. Qaytadan tekshiring.";
+    }
+  }
+  return errorMessageWithRetry(err, "Kirishda xatolik yuz berdi.");
+}
 
 export default function Login() {
   const [role, setRole] = useState<"student" | "company">("student");
@@ -30,45 +48,28 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const body = new URLSearchParams();
-      body.set("username", email.trim().toLowerCase());
-      body.set("password", password);
+      const form = new URLSearchParams();
+      form.set("username", email.trim().toLowerCase());
+      form.set("password", password);
 
-      const response = await fetch(`${API_URL}/auth/login`, {
+      // No stored token is sent here, so a 401 is a wrong password and
+      // does not trigger the client's logout redirect.
+      const data = await apiRequest<TokenResponse>("/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body,
+        form,
+        token: null,
       });
 
-      if (!response.ok) {
-        setError("Email yoki parol noto'g'ri. Qaytadan tekshiring.");
-        return;
-      }
-
-      const data = await response.json();
-
-      const profileResponse = await fetch(`${API_URL}/users/me`, {
-        headers: {
-          Authorization: `Bearer ${data.access_token}`,
-        },
+      const profile = await api.get<UserProfile>("/users/me", {
+        token: data.access_token,
       });
-
-      if (!profileResponse.ok) {
-        setError("Profil ma'lumotlarini olishda xatolik.");
-        return;
-      }
-
-      const profile = await profileResponse.json();
 
       if (profile.role !== role && profile.role !== "admin") {
         setError("Tanlangan hisob turi mos kelmadi. To'g'ri turini tanlang.");
         return;
       }
 
-      localStorage.setItem("uniwork_token", data.access_token);
-      localStorage.setItem("uniwork_user", JSON.stringify(profile));
+      setSession(data.access_token, profile);
 
       if (profile.role === "admin") {
         navigate("/admin/dashboard", { replace: true });
@@ -77,10 +78,8 @@ export default function Login() {
       } else {
         navigate("/dashboard", { replace: true });
       }
-    } catch {
-      setError(
-        "Server bilan bog'lanib bo'lmadi. Backend ishlayotganini tekshiring."
-      );
+    } catch (err) {
+      setError(loginErrorMessage(err));
     } finally {
       setLoading(false);
     }

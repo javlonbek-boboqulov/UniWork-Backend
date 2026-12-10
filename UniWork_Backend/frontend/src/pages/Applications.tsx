@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FileText,
@@ -12,7 +12,13 @@ import {
   CheckCircle2,
   XCircle,
   Hourglass,
+  Undo2,
 } from "lucide-react";
+import { api, errorMessage } from "../services/api";
+import {
+  type ApplicationStatus,
+  applicationStatusInfo as statusInfo,
+} from "../services/statuses";
 
 type Task = {
   id: number;
@@ -27,16 +33,9 @@ type Application = {
   task_id: number;
   student_id: number;
   cover_letter: string | null;
-  status: "pending" | "accepted" | "rejected" | "withdrawn";
+  status: ApplicationStatus;
   created_at: string;
   task: Task;
-};
-
-const statusInfo = {
-  pending: { label: "Kutilmoqda", className: "pending", icon: Hourglass },
-  accepted: { label: "Qabul qilindi", className: "accepted", icon: CheckCircle2 },
-  rejected: { label: "Rad etildi", className: "rejected", icon: XCircle },
-  withdrawn: { label: "Bekor qilingan", className: "withdrawn", icon: XCircle },
 };
 
 export default function Applications() {
@@ -44,46 +43,61 @@ export default function Applications() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
 
-  async function loadApplications() {
-    const token = localStorage.getItem("uniwork_token");
+  // State is set only after the request answers, so the effect below does
+  // not set state synchronously; loadApplications (buttons) resets first.
+  const fetchApplications = useCallback(
+    () =>
+      api
+        .get<Application[]>("/applications/mine")
+        .then((data) => setApplications(Array.isArray(data) ? data : []))
+        .catch((err) =>
+          setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."))
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
 
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
+  function loadApplications() {
     setLoading(true);
     setError("");
-
-    try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/v1/applications/mine",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Arizalarni yuklab bo‘lmadi.");
-      }
-
-      const data = await response.json();
-      setApplications(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Server bilan bog‘lanib bo‘lmadi."
-      );
-    } finally {
-      setLoading(false);
-    }
+    fetchApplications();
   }
 
   useEffect(() => {
-    loadApplications();
-  }, []);
+    fetchApplications();
+  }, [fetchApplications]);
+
+  async function withdrawApplication(application: Application) {
+    const title = application.task?.title || `Topshiriq #${application.task_id}`;
+    if (
+      !window.confirm(
+        `"${title}" uchun arizangizni qaytarib olasizmi? Bu amalni ortga qaytarib bo‘lmaydi.`
+      )
+    ) {
+      return;
+    }
+
+    setWithdrawingId(application.id);
+    setActionError("");
+
+    try {
+      const updated = await api.post<Application>(
+        `/applications/${application.id}/withdraw`
+      );
+      setApplications((previous) =>
+        previous.map((item) =>
+          item.id === updated.id ? { ...item, status: updated.status } : item
+        )
+      );
+    } catch (err) {
+      setActionError(errorMessage(err, "Arizani qaytarib olib bo‘lmadi."));
+    } finally {
+      setWithdrawingId(null);
+    }
+  }
 
   const pendingCount = applications.filter(
     (app) => app.status === "pending"
@@ -147,6 +161,8 @@ export default function Applications() {
           </div>
         </div>
 
+        {actionError && <p className="overview-message error">{actionError}</p>}
+
         {loading ? (
           <div className="applications-state">
             <span className="tasks-loader" />
@@ -203,9 +219,23 @@ export default function Applications() {
 
                   <div className="application-card-bottom">
                     <span>Ariza ID: #{application.id}</span>
-                    <button onClick={() => navigate(`/tasks/${application.task_id}`)}>
-                      Loyihani ko‘rish <ArrowUpRight size={15} />
-                    </button>
+                    <div className="application-actions">
+                      {application.status === "pending" && (
+                        <button
+                          className="secondary"
+                          onClick={() => withdrawApplication(application)}
+                          disabled={withdrawingId === application.id}
+                        >
+                          <Undo2 size={15} />
+                          {withdrawingId === application.id
+                            ? "Qaytarilmoqda..."
+                            : "Arizani qaytarib olish"}
+                        </button>
+                      )}
+                      <button onClick={() => navigate(`/tasks/${application.task_id}`)}>
+                        Loyihani ko‘rish <ArrowUpRight size={15} />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

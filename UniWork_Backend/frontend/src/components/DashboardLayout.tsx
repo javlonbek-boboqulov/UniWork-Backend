@@ -16,16 +16,10 @@ import {
   Building2,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
-
-interface UserProfile {
-  id: number;
-  full_name: string;
-  email: string;
-  role: string;
-}
+import { clearSession } from "../services/api";
+import { useCurrentUser } from "../services/currentUser";
 
 const studentMenuItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -70,54 +64,7 @@ export default function DashboardLayout() {
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
-
-  useEffect(() => {
-    const token = localStorage.getItem("uniwork_token");
-
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
-    const savedUser = localStorage.getItem("uniwork_user");
-
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch {
-        localStorage.removeItem("uniwork_user");
-      }
-    }
-
-    async function loadUser() {
-      try {
-        const response = await fetch(`${API_URL}/users/me`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            localStorage.removeItem("uniwork_token");
-            localStorage.removeItem("uniwork_user");
-            navigate("/login", { replace: true });
-          }
-          return;
-        }
-
-        const data: UserProfile = await response.json();
-
-        setUser(data);
-        localStorage.setItem("uniwork_user", JSON.stringify(data));
-      } catch (error) {
-        console.error("User profile loading error:", error);
-      }
-    }
-
-    loadUser();
-  }, [navigate]);
+  const { user } = useCurrentUser();
 
   const isCompany = user?.role === "company";
   const isAdmin = user?.role === "admin";
@@ -143,8 +90,7 @@ export default function DashboardLayout() {
       : "ASOSIY MENYU";
 
   function logout() {
-    localStorage.removeItem("uniwork_token");
-    localStorage.removeItem("uniwork_user");
+    clearSession();
     navigate("/login", { replace: true });
   }
 

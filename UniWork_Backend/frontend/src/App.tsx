@@ -1,5 +1,12 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -9,6 +16,7 @@ import CompanyDashboard from "./pages/CompanyDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import CreateTask from "./pages/CreateTask";
 import EditTask from "./pages/EditTask";
+import TaskApplications from "./pages/TaskApplications";
 import Tasks from "./pages/Tasks";
 import TaskDetails from "./pages/TaskDetails";
 import Applications from "./pages/Applications";
@@ -16,45 +24,67 @@ import Earnings from "./pages/Earnings";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 
-import DashboardLayout from "./components/DashboardLayout";
+import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
+import { setUnauthorizedHandler } from "./services/api";
 
 import "./App.css";
 import "./index.css";
 
-function ProtectedLayout() {
-  const token = localStorage.getItem("uniwork_token");
+// After a 401 the API client has already cleared the session; send the
+// user to /login through the router instead of reloading the page.
+function UnauthorizedRedirect() {
+  const navigate = useNavigate();
 
-  return token ? <DashboardLayout /> : <Navigate to="/login" replace />;
+  useEffect(() => {
+    setUnauthorizedHandler(() => navigate("/login", { replace: true }));
+    return () => setUnauthorizedHandler(null);
+  }, [navigate]);
+
+  return null;
 }
 
 export default function App() {
   return (
     <BrowserRouter>
+      <UnauthorizedRedirect />
       <Routes>
         {/* Ommaviy sahifalar */}
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Himoyalangan sahifalar */}
+        {/* Himoyalangan sahifalar: rol GET /users/me dan olinadi */}
         <Route element={<ProtectedLayout />}>
           {/* Student sahifalari */}
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/tasks" element={<Tasks />} />
+          <Route element={<RequireRole roles={["student"]} />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/applications" element={<Applications />} />
+            <Route path="/earnings" element={<Earnings />} />
+          </Route>
+
+          {/* Topshiriq tafsilotlari: hamma rollar ko'ra oladi, ariza
+              formasi faqat talabaga chiqadi */}
           <Route path="/tasks/:taskId" element={<TaskDetails />} />
-          <Route path="/applications" element={<Applications />} />
-          <Route path="/earnings" element={<Earnings />} />
 
           {/* Company sahifalari */}
-          <Route path="/company/dashboard" element={<CompanyDashboard />} />
-          <Route path="/company/tasks/new" element={<CreateTask />} />
-          <Route
-            path="/company/tasks/:taskId/edit"
-            element={<EditTask />}
-          />
+          <Route element={<RequireRole roles={["company"]} />}>
+            <Route path="/company/dashboard" element={<CompanyDashboard />} />
+            <Route path="/company/tasks/new" element={<CreateTask />} />
+            <Route
+              path="/company/tasks/:taskId/edit"
+              element={<EditTask />}
+            />
+            <Route
+              path="/company/tasks/:taskId/applications"
+              element={<TaskApplications />}
+            />
+          </Route>
 
           {/* Admin sahifasi */}
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route element={<RequireRole roles={["admin"]} />}>
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
 
           {/* Umumiy sahifalar */}
           <Route path="/profile" element={<Profile />} />

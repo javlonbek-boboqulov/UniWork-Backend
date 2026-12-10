@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Zap, User, Mail, Lock, ArrowRight, GraduationCap, Building2 } from "lucide-react";
+import { api, errorMessage } from "../services/api";
 
 export default function Register() {
   const [role, setRole] = useState<"student" | "company">("student");
@@ -16,26 +17,17 @@ export default function Register() {
     setError("");
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/v1/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: name,
-          email,
-          password,
-          role,
-        }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        setError(data?.detail || "Ro‘yxatdan o‘tib bo‘lmadi. Ma’lumotlarni tekshiring.");
-        return;
-      }
+      await api.post(
+        "/auth/register",
+        { full_name: name, email, password, role },
+        { token: null }
+      );
 
       navigate("/login", { state: { email } });
-    } catch {
-      setError("Backend server ishlayotganini tekshiring.");
+    } catch (err) {
+      setError(
+        errorMessage(err, "Ro‘yxatdan o‘tib bo‘lmadi. Ma’lumotlarni tekshiring.")
+      );
     }
   }
 

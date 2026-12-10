@@ -203,3 +203,29 @@ def test_retry_after_seconds(offsets_min, limit, now_min, expected):
 def test_email_hash_is_normalized_and_not_plain():
     assert login_throttle.email_hash(" A@Example.com ") == login_throttle.email_hash("a@example.com")
     assert "example" not in login_throttle.email_hash("a@example.com")
+
+
+def test_browser_can_read_retry_after_cross_origin(from_ip, owner):
+    # The frontend runs on another origin (Vite on :5173). Browsers hide
+    # response headers from JS unless CORS exposes them, so without
+    # Access-Control-Expose-Headers the login page cannot show the wait time.
+    origin = "http://127.0.0.1:5173"
+    attacker = from_ip("10.9.9.9")
+    for _ in range(5):
+        response = attacker.post(
+            "/api/v1/auth/login",
+            data={"username": owner, "password": "wrong-password"},
+            headers={"Origin": origin},
+        )
+        assert response.status_code == 401
+
+    blocked = attacker.post(
+        "/api/v1/auth/login",
+        data={"username": owner, "password": "wrong-password"},
+        headers={"Origin": origin},
+    )
+
+    assert blocked.status_code == 429
+    assert blocked.headers["Access-Control-Allow-Origin"] == origin
+    exposed = [h.strip().lower() for h in blocked.headers.get("Access-Control-Expose-Headers", "").split(",")]
+    assert "retry-after" in exposed

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -31,7 +31,7 @@ type MatchTask = Task & {
   match_reason: string;
 };
 
-const API_URL = "http://127.0.0.1:8000/api/v1";
+import { api, errorMessage } from "../services/api";
 
 const categories = [
   { value: "all", label: "Barchasi" },
@@ -55,85 +55,52 @@ export default function Tasks() {
   const [error, setError] = useState("");
   const [matchingLoaded, setMatchingLoaded] = useState(false);
 
-  const token = localStorage.getItem("uniwork_token");
+  // Sets state only after the request answers, so the mount effect does
+  // not set state synchronously; loadTasks (buttons) resets first.
+  const fetchTasks = useCallback(
+    () =>
+      api
+        .get<Task[] | { items?: Task[] }>("/tasks/")
+        .then((data) => setTasks(Array.isArray(data) ? data : data.items || []))
+        .catch((err) =>
+          setError(errorMessage(err, "Topshiriqlarni yuklab bo‘lmadi."))
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
 
-  async function loadTasks() {
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
+  function loadTasks() {
     setLoading(true);
     setError("");
-
-    try {
-      const response = await fetch(`${API_URL}/tasks/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!response.ok) {
-        throw new Error("Topshiriqlarni yuklab bo‘lmadi.");
-      }
-
-      const data = await response.json();
-      setTasks(Array.isArray(data) ? data : data.items || []);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Server bilan bog‘lanib bo‘lmadi."
-      );
-    } finally {
-      setLoading(false);
-    }
+    fetchTasks();
   }
 
   async function loadMatching() {
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/tasks/matching/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "AI Matching natijalarini yuklab bo‘lmadi."
-        );
-      }
-
+      const data = await api.get<MatchTask[]>("/tasks/matching/me");
       setMatches(Array.isArray(data) ? data : []);
       setMatchingLoaded(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "AI Matching bilan bog‘lanib bo‘lmadi."
-      );
+      setError(errorMessage(err, "AI Matching natijalarini yuklab bo‘lmadi."));
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadTasks();
-  }, []);
+    fetchTasks();
+  }, [fetchTasks]);
 
-  useEffect(() => {
-    if (mode === "matching" && !matchingLoaded) {
+  // Matching results load the first time the user opens that tab.
+  function showMatching() {
+    setMode("matching");
+    if (!matchingLoaded) {
       loadMatching();
     }
-  }, [mode]);
+  }
 
   const filteredTasks = useMemo(() => {
     const source: Task[] = mode === "matching" ? matches : tasks;
@@ -207,7 +174,7 @@ export default function Tasks() {
 
         <button
           className={mode === "matching" ? "active" : ""}
-          onClick={() => setMode("matching")}
+          onClick={showMatching}
         >
           <Sparkles size={17} />
           AI Matching

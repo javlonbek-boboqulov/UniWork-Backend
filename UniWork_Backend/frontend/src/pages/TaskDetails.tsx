@@ -5,6 +5,10 @@ import {
   ArrowLeft, Clock3, Wallet, BriefcaseBusiness,
   Send, CheckCircle2
 } from "lucide-react";
+import { api, errorMessage } from "../services/api";
+import { useCurrentUser } from "../services/currentUser";
+import { homePathFor } from "../services/roles";
+import { taskStatusLabel } from "../services/statuses";
 
 type Task = {
   id: number;
@@ -14,11 +18,15 @@ type Task = {
   budget_usd?: number;
   estimated_days?: number;
   skills_required?: string;
+  status?: string;
 };
 
 export default function TaskDetails() {
   const { taskId } = useParams();
   const navigate = useNavigate();
+  const { user } = useCurrentUser();
+  const isStudent = user.role === "student";
+  const backPath = isStudent ? "/tasks" : homePathFor(user.role);
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -28,68 +36,33 @@ export default function TaskDetails() {
 
   useEffect(() => {
     async function loadTask() {
-      const token = localStorage.getItem("uniwork_token");
-
-      if (!token) {
-        navigate("/login", { replace: true });
-        return;
-      }
-
       try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/v1/tasks/${taskId}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
-        if (!response.ok) throw new Error("Topshiriq topilmadi.");
-
-        setTask(await response.json());
-      } catch {
-        setError("Topshiriqni yuklab bo‘lmadi.");
+        setTask(await api.get<Task>(`/tasks/${taskId}`));
+      } catch (err) {
+        setError(errorMessage(err, "Topshiriqni yuklab bo‘lmadi."));
       } finally {
         setLoading(false);
       }
     }
 
     loadTask();
-  }, [taskId, navigate]);
+  }, [taskId]);
 
   async function applyToTask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
 
-    const token = localStorage.getItem("uniwork_token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
     setSending(true);
 
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/v1/applications/tasks/${taskId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ cover_letter: coverLetter }),
-        }
-      );
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        setMessage(data?.detail || "Ariza yuborilmadi.");
-        return;
-      }
+      await api.post(`/applications/tasks/${taskId}`, {
+        cover_letter: coverLetter,
+      });
 
       setMessage("Arizangiz muvaffaqiyatli yuborildi!");
       setCoverLetter("");
-    } catch {
-      setMessage("Server bilan bog‘lanib bo‘lmadi.");
+    } catch (err) {
+      setMessage(errorMessage(err, "Ariza yuborilmadi."));
     } finally {
       setSending(false);
     }
@@ -103,15 +76,15 @@ export default function TaskDetails() {
     return (
       <div className="tasks-state tasks-error">
         <p>{error || "Topshiriq topilmadi."}</p>
-        <button onClick={() => navigate("/tasks")}>Topshiriqlarga qaytish</button>
+        <button onClick={() => navigate(backPath)}>Orqaga qaytish</button>
       </div>
     );
   }
 
   return (
     <main className="task-details-page">
-      <Link to="/tasks" className="task-back-link">
-        <ArrowLeft size={17} /> Topshiriqlarga qaytish
+      <Link to={backPath} className="task-back-link">
+        <ArrowLeft size={17} /> {isStudent ? "Topshiriqlarga qaytish" : "Orqaga qaytish"}
       </Link>
 
       <section className="task-details-card">
@@ -129,7 +102,7 @@ export default function TaskDetails() {
         <div className="task-details-stats">
           <article><Wallet /><small>Budjet</small><strong>${task.budget_usd ?? 0}</strong></article>
           <article><Clock3 /><small>Bajarish muddati</small><strong>{task.estimated_days ?? "—"} kun</strong></article>
-          <article><CheckCircle2 /><small>Holati</small><strong>Ochiq</strong></article>
+          <article><CheckCircle2 /><small>Holati</small><strong>{task.status ? taskStatusLabel(task.status) : "—"}</strong></article>
         </div>
 
         <h2>Kerakli ko‘nikmalar</h2>
@@ -138,6 +111,7 @@ export default function TaskDetails() {
             .split(",").map((skill) => <span key={skill}>{skill.trim()}</span>)}
         </div>
 
+        {isStudent && task.status === "open" && (
         <form className="task-apply-form" onSubmit={applyToTask}>
           <h2>Ushbu topshiriqqa ariza yuborish</h2>
           <label htmlFor="cover-letter">Kompaniyaga xabaringiz</label>
@@ -155,6 +129,7 @@ export default function TaskDetails() {
             {sending ? "Yuborilmoqda..." : "Ariza yuborish"}
           </button>
         </form>
+        )}
       </section>
     </main>
   );

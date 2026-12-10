@@ -21,6 +21,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Browsers hide non-safelisted response headers from cross-origin JS.
+    # The frontend reads Retry-After on 429 to show how long to wait.
+    expose_headers=["Retry-After"],
 )
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)
