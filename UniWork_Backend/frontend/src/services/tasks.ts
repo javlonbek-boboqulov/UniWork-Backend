@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { api, errorMessage } from "./api";
+import type { ApplicationStatus } from "./statuses";
+
+export type Task = {
+  id: number;
+  company_id?: number;
+  company_name?: string | null;
+  title: string;
+  description?: string;
+  category?: string;
+  budget_usd?: number;
+  estimated_days?: number;
+  skills_required?: string | null;
+  status?: string;
+  created_at?: string;
+};
+
+export type MatchTask = Task & {
+  match_score: number;
+  matched_skills: string[];
+  missing_skills: string[];
+  match_reason: string;
+};
+
+export type MyApplication = {
+  id: number;
+  task_id: number;
+  status: ApplicationStatus;
+  cover_letter?: string | null;
+  created_at?: string;
+};
+
+export function withdrawConfirmText(title: string): string {
+  return `"${title}" uchun arizangizni qaytarib olasizmi? Bu amalni ortga qaytarib bo'lmaydi.`;
+}
+
+/**
+ * The signed-in student's applications, by task id. Used to show the
+ * stamp instead of an apply button the backend would answer with 409.
+ * Pass enabled=false for other roles (the endpoint is student-only).
+ */
+export function useMyApplications(enabled: boolean) {
+  const [byTask, setByTask] = useState<Map<number, MyApplication>>(new Map());
+  const [loaded, setLoaded] = useState(!enabled);
+  const [error, setError] = useState("");
+
+  const fetchMine = useCallback(
+    () =>
+      api
+        .get<MyApplication[]>("/applications/mine")
+        .then((data) => {
+          setByTask(new Map((Array.isArray(data) ? data : []).map((item) => [item.task_id, item])));
+          setError("");
+        })
+        .catch((err) => setError(errorMessage(err, "Arizalaringiz holatini yuklab bo'lmadi.")))
+        .finally(() => setLoaded(true)),
+    []
+  );
+
+  useEffect(() => {
+    if (enabled) fetchMine();
+  }, [enabled, fetchMine]);
+
+  const remember = useCallback((application: MyApplication) => {
+    setByTask((previous) => new Map(previous).set(application.task_id, application));
+  }, []);
+
+  return { byTask, loaded, error, reload: fetchMine, remember };
+}
