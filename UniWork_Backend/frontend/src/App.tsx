@@ -24,15 +24,11 @@ import Earnings from "./pages/Earnings";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 
-import DashboardLayout from "./components/DashboardLayout";
-import { getToken, setUnauthorizedHandler } from "./services/api";
+import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
+import { setUnauthorizedHandler } from "./services/api";
 
 import "./App.css";
 import "./index.css";
-
-function ProtectedLayout() {
-  return getToken() ? <DashboardLayout /> : <Navigate to="/login" replace />;
-}
 
 // After a 401 the API client has already cleared the session; send the
 // user to /login through the router instead of reloading the page.
@@ -57,29 +53,38 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Himoyalangan sahifalar */}
+        {/* Himoyalangan sahifalar: rol GET /users/me dan olinadi */}
         <Route element={<ProtectedLayout />}>
           {/* Student sahifalari */}
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/tasks" element={<Tasks />} />
+          <Route element={<RequireRole roles={["student"]} />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/applications" element={<Applications />} />
+            <Route path="/earnings" element={<Earnings />} />
+          </Route>
+
+          {/* Topshiriq tafsilotlari: hamma rollar ko'ra oladi, ariza
+              formasi faqat talabaga chiqadi */}
           <Route path="/tasks/:taskId" element={<TaskDetails />} />
-          <Route path="/applications" element={<Applications />} />
-          <Route path="/earnings" element={<Earnings />} />
 
           {/* Company sahifalari */}
-          <Route path="/company/dashboard" element={<CompanyDashboard />} />
-          <Route path="/company/tasks/new" element={<CreateTask />} />
-          <Route
-            path="/company/tasks/:taskId/edit"
-            element={<EditTask />}
-          />
-          <Route
-            path="/company/tasks/:taskId/applications"
-            element={<TaskApplications />}
-          />
+          <Route element={<RequireRole roles={["company"]} />}>
+            <Route path="/company/dashboard" element={<CompanyDashboard />} />
+            <Route path="/company/tasks/new" element={<CreateTask />} />
+            <Route
+              path="/company/tasks/:taskId/edit"
+              element={<EditTask />}
+            />
+            <Route
+              path="/company/tasks/:taskId/applications"
+              element={<TaskApplications />}
+            />
+          </Route>
 
           {/* Admin sahifasi */}
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route element={<RequireRole roles={["admin"]} />}>
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
 
           {/* Umumiy sahifalar */}
           <Route path="/profile" element={<Profile />} />

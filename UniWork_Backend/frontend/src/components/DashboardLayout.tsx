@@ -16,23 +16,10 @@ import {
   Building2,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import {
-  ApiError,
-  api,
-  clearSession,
-  getStoredUser,
-  getToken,
-  setStoredUser,
-} from "../services/api";
-
-interface UserProfile {
-  id: number;
-  full_name: string;
-  email: string;
-  role: string;
-}
+import { clearSession } from "../services/api";
+import { useCurrentUser } from "../services/currentUser";
 
 const studentMenuItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -77,32 +64,7 @@ export default function DashboardLayout() {
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
-
-  useEffect(() => {
-    if (!getToken()) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
-    const savedUser = getStoredUser<UserProfile>();
-    if (savedUser) {
-      setUser(savedUser);
-    }
-
-    // A 401 here is handled by the API client (session cleared, redirect).
-    api
-      .get<UserProfile>("/users/me")
-      .then((data) => {
-        setUser(data);
-        setStoredUser(data);
-      })
-      .catch((error) => {
-        if (!(error instanceof ApiError && error.status === 401)) {
-          console.error("User profile loading error:", error);
-        }
-      });
-  }, [navigate]);
+  const { user } = useCurrentUser();
 
   const isCompany = user?.role === "company";
   const isAdmin = user?.role === "admin";

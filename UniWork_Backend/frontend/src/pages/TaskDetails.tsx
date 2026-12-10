@@ -6,6 +6,9 @@ import {
   Send, CheckCircle2
 } from "lucide-react";
 import { api, errorMessage } from "../services/api";
+import { useCurrentUser } from "../services/currentUser";
+import { homePathFor } from "../services/roles";
+import { taskStatusLabel } from "../services/statuses";
 
 type Task = {
   id: number;
@@ -15,11 +18,15 @@ type Task = {
   budget_usd?: number;
   estimated_days?: number;
   skills_required?: string;
+  status?: string;
 };
 
 export default function TaskDetails() {
   const { taskId } = useParams();
   const navigate = useNavigate();
+  const { user } = useCurrentUser();
+  const isStudent = user.role === "student";
+  const backPath = isStudent ? "/tasks" : homePathFor(user.role);
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,15 +76,15 @@ export default function TaskDetails() {
     return (
       <div className="tasks-state tasks-error">
         <p>{error || "Topshiriq topilmadi."}</p>
-        <button onClick={() => navigate("/tasks")}>Topshiriqlarga qaytish</button>
+        <button onClick={() => navigate(backPath)}>Orqaga qaytish</button>
       </div>
     );
   }
 
   return (
     <main className="task-details-page">
-      <Link to="/tasks" className="task-back-link">
-        <ArrowLeft size={17} /> Topshiriqlarga qaytish
+      <Link to={backPath} className="task-back-link">
+        <ArrowLeft size={17} /> {isStudent ? "Topshiriqlarga qaytish" : "Orqaga qaytish"}
       </Link>
 
       <section className="task-details-card">
@@ -95,7 +102,7 @@ export default function TaskDetails() {
         <div className="task-details-stats">
           <article><Wallet /><small>Budjet</small><strong>${task.budget_usd ?? 0}</strong></article>
           <article><Clock3 /><small>Bajarish muddati</small><strong>{task.estimated_days ?? "—"} kun</strong></article>
-          <article><CheckCircle2 /><small>Holati</small><strong>Ochiq</strong></article>
+          <article><CheckCircle2 /><small>Holati</small><strong>{task.status ? taskStatusLabel(task.status) : "—"}</strong></article>
         </div>
 
         <h2>Kerakli ko‘nikmalar</h2>
@@ -104,6 +111,7 @@ export default function TaskDetails() {
             .split(",").map((skill) => <span key={skill}>{skill.trim()}</span>)}
         </div>
 
+        {isStudent && task.status === "open" && (
         <form className="task-apply-form" onSubmit={applyToTask}>
           <h2>Ushbu topshiriqqa ariza yuborish</h2>
           <label htmlFor="cover-letter">Kompaniyaga xabaringiz</label>
@@ -121,6 +129,7 @@ export default function TaskDetails() {
             {sending ? "Yuborilmoqda..." : "Ariza yuborish"}
           </button>
         </form>
+        )}
       </section>
     </main>
   );
