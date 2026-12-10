@@ -28,3 +28,7 @@ Thumbs.db
 *.db
 *.sqlite
 *.sqlite3
+
+# Local design review screenshots and Playwright MCP output
+design-review/
+.playwright-mcp/
