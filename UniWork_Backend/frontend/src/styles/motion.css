@@ -1,0 +1,57 @@
+/*
+ * Motion. The one signature movement is the stamp: when a state changes
+ * (application sent, accepted, rejected, task done) a .stamp element is
+ * added to the DOM and plays once. Besides that: the landing sheets drop
+ * onto the desk once, cards lift on hover, buttons press on :active.
+ * Nothing else moves (no fades, glows or orbits).
+ */
+@keyframes stampIn {
+  0% { opacity: 0; transform: scale(2.2) rotate(-18deg); }
+  70% { opacity: 1; transform: scale(.94) rotate(-7deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-7deg); }
+}
+
+.stamp.stamp-animate {
+  animation: stampIn .45s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+
+@keyframes sheetDrop {
+  from { opacity: 0; transform: translateY(28px) rotate(-4deg); }
+}
+
+.sheet-drop {
+  animation: sheetDrop .7s cubic-bezier(.2, .9, .3, 1.1) both;
+  animation-delay: var(--drop-delay, .15s);
+}
+
+.sheet-hover {
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.sheet-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard);
+}
+
+.btn {
+  transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .sheet-hover:hover,
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
