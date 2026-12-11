@@ -1,8 +1,16 @@
 import { type ReactNode, useState } from "react";
 
-import { Input, TextArea } from "./ui";
-import { CATEGORY_OPTIONS } from "../services/labels";
-import type { TaskFormValues } from "../services/taskForm";
+import { ChoiceChips, Input, SkillPicker, TextArea } from "./ui";
+import { CATEGORY_OPTIONS, categoryLabel, formatPrice } from "../services/labels";
+import { TASK_SKILLS_MAX_LENGTH, joinSkills, normalizeSkills, skillsForCategory } from "../services/skills";
+import {
+  BUDGET_OPTIONS,
+  DAYS_OPTIONS,
+  type TaskFormValues,
+  parseWhole,
+  validateBudget,
+  validateTaskDays,
+} from "../services/taskForm";
 
 type TaskFormProps = {
   initial: TaskFormValues;
@@ -20,6 +28,8 @@ type TaskFormProps = {
  */
 export default function TaskForm({ initial, submitting, error, actions, onSubmit }: TaskFormProps) {
   const [values, setValues] = useState<TaskFormValues>(initial);
+
+  const skills = normalizeSkills(values.skills_required, { maxLength: TASK_SKILLS_MAX_LENGTH });
 
   function set<K extends keyof TaskFormValues>(field: K, value: TaskFormValues[K]) {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -56,54 +66,54 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
         required
       />
 
-      <div className="field">
-        <label className="field-label" htmlFor="task-category">Yo'nalish</label>
-        <select
-          id="task-category"
-          className="input"
-          value={values.category}
-          onChange={(event) => set("category", event.target.value)}
-        >
-          {CATEGORY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-      </div>
-
-      <Input
-        id="task-skills"
-        label="Kerakli ko'nikmalar"
-        hint="Vergul bilan ajrating. AI Matching shu ro'yxat bo'yicha talabalarga tavsiya qiladi."
-        value={values.skills_required}
-        onChange={(event) => set("skills_required", event.target.value)}
-        placeholder="Python, FastAPI, pytest"
-        maxLength={1000}
+      <ChoiceChips
+        id="task-category"
+        label="Yo'nalish"
+        options={CATEGORY_OPTIONS}
+        value={values.category}
+        onChange={(value) => value && set("category", value)}
+        otherLabel={null}
+        required
       />
 
-      <div className="task-form-row">
-        <Input
-          id="task-budget"
-          label="Byudjet, $"
-          type="number"
-          inputMode="numeric"
-          value={values.budget_usd}
-          onChange={(event) => set("budget_usd", Number(event.target.value))}
-          min={1}
-          max={1000000}
-          required
-        />
-        <Input
-          id="task-days"
-          label="Muddat, kun"
-          type="number"
-          inputMode="numeric"
-          value={values.estimated_days}
-          onChange={(event) => set("estimated_days", Number(event.target.value))}
-          min={1}
-          max={365}
-          required
-        />
-      </div>
+      <SkillPicker
+        id="task-skills"
+        label="Kerakli ko'nikmalar"
+        hint="AI Matching shu ro'yxat bo'yicha talabalarga tavsiya qiladi."
+        value={skills}
+        onChange={(next) => set("skills_required", joinSkills(next))}
+        sections={[{
+          title: `Tavsiya: ${categoryLabel(values.category)}`,
+          skills: skillsForCategory(values.category, 6),
+        }]}
+        maxLength={TASK_SKILLS_MAX_LENGTH}
+      />
+
+      <ChoiceChips
+        id="task-budget"
+        label="Byudjet"
+        options={BUDGET_OPTIONS}
+        value={String(values.budget_usd)}
+        onChange={(value) => value && set("budget_usd", parseWhole(value))}
+        otherInputLabel="Byudjet, $"
+        otherInputProps={{ inputMode: "numeric", maxLength: 9, placeholder: "Masalan: 250" }}
+        validateOther={validateBudget}
+        formatCustom={(value) => formatPrice(Number(value))}
+        required
+      />
+
+      <ChoiceChips
+        id="task-days"
+        label="Muddat"
+        options={DAYS_OPTIONS}
+        value={String(values.estimated_days)}
+        onChange={(value) => value && set("estimated_days", parseWhole(value))}
+        otherInputLabel="Muddat, kun"
+        otherInputProps={{ inputMode: "numeric", maxLength: 3, placeholder: "Masalan: 10" }}
+        validateOther={validateTaskDays}
+        formatCustom={(value) => `${value} kun`}
+        required
+      />
 
       {error && <p className="notice notice-error" role="alert">{error}</p>}
 

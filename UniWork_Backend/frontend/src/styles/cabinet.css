@@ -647,12 +647,6 @@
   padding: 26px 28px;
 }
 
-.task-form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
 .task-form-actions,
 .form-actions {
   display: flex;
@@ -758,10 +752,6 @@ select.input {
   .task-form,
   .profile-form {
     padding: 20px 16px;
-  }
-
-  .task-form-row {
-    grid-template-columns: 1fr;
   }
 
   .page-band-actions .profile-avatar {
