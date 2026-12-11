@@ -562,8 +562,13 @@
   padding: 20px 22px;
 }
 
-.candidate-dim > :not(.candidate-stamp) {
-  opacity: .62;
+/* Closed applications (rejected, withdrawn) step back with a paper
+   background and a dashed edge. Not with opacity: fading the text took
+   names, dates and tags down to 2.5-4.2:1. */
+.candidate-dim {
+  border-style: dashed;
+  border-color: var(--ink-muted);
+  background: var(--paper);
 }
 
 .candidate-stamp {
