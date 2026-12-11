@@ -128,7 +128,7 @@ export default function CompanyDashboard() {
               items={[
                 { label: "Ko'rib chiqilmagan arizalar", value: counts.newApplications, tone: counts.newApplications ? "red" : "default" },
                 { label: "Ochiq", value: counts.open },
-                { label: "Jarayonda", value: counts.inProgress, tone: "amber" },
+                { label: "Bajarilmoqda", value: counts.inProgress, tone: "amber" },
                 { label: "Yakunlangan", value: counts.completed, tone: "green" },
               ]}
             />
