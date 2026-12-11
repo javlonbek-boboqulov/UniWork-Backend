@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 
 import DashboardLayout from "./DashboardLayout";
+import { Button, EmptyState, Loader } from "./ui";
 import {
   ApiError,
   api,
@@ -49,18 +50,22 @@ export function ProtectedLayout() {
 
   if (error) {
     return (
-      <div className="tasks-state tasks-error">
-        <p>{error}</p>
-        <button onClick={() => window.location.reload()}>Qayta urinish</button>
+      <div className="page-width page-body">
+        <EmptyState
+          tone="error"
+          title="Kabinet ochilmadi"
+          action={<Button onClick={() => window.location.reload()}>Qayta urinish</Button>}
+        >
+          {error}
+        </EmptyState>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="tasks-state">
-        <span className="tasks-loader" />
-        <p>Yuklanmoqda...</p>
+      <div className="page-width page-body">
+        <Loader />
       </div>
     );
   }

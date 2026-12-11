@@ -24,7 +24,6 @@ import Earnings from "./pages/Earnings";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 
-import LegacyPage from "./components/LegacyPage";
 import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
 import { setUnauthorizedHandler } from "./services/api";
 
@@ -36,7 +35,7 @@ import "./styles/layout.css";
 import "./styles/landing.css";
 import "./styles/auth.css";
 import "./styles/tasks.css";
-import "./App.css";
+import "./styles/cabinet.css";
 
 // After a 401 the API client has already cleared the session; send the
 // user to /login through the router instead of reloading the page.
@@ -65,10 +64,10 @@ export default function App() {
         <Route element={<ProtectedLayout />}>
           {/* Student sahifalari */}
           <Route element={<RequireRole roles={["student"]} />}>
-            <Route path="/dashboard" element={<LegacyPage><Dashboard /></LegacyPage>} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/tasks" element={<Tasks />} />
-            <Route path="/applications" element={<LegacyPage><Applications /></LegacyPage>} />
-            <Route path="/earnings" element={<LegacyPage><Earnings /></LegacyPage>} />
+            <Route path="/applications" element={<Applications />} />
+            <Route path="/earnings" element={<Earnings />} />
           </Route>
 
           {/* Topshiriq tafsilotlari: hamma rollar ko'ra oladi, ariza
@@ -77,26 +76,26 @@ export default function App() {
 
           {/* Company sahifalari */}
           <Route element={<RequireRole roles={["company"]} />}>
-            <Route path="/company/dashboard" element={<LegacyPage><CompanyDashboard /></LegacyPage>} />
-            <Route path="/company/tasks/new" element={<LegacyPage><CreateTask /></LegacyPage>} />
+            <Route path="/company/dashboard" element={<CompanyDashboard />} />
+            <Route path="/company/tasks/new" element={<CreateTask />} />
             <Route
               path="/company/tasks/:taskId/edit"
-              element={<LegacyPage><EditTask /></LegacyPage>}
+              element={<EditTask />}
             />
             <Route
               path="/company/tasks/:taskId/applications"
-              element={<LegacyPage><TaskApplications /></LegacyPage>}
+              element={<TaskApplications />}
             />
           </Route>
 
           {/* Admin sahifasi */}
           <Route element={<RequireRole roles={["admin"]} />}>
-            <Route path="/admin/dashboard" element={<LegacyPage><AdminDashboard /></LegacyPage>} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
           </Route>
 
           {/* Umumiy sahifalar */}
-          <Route path="/profile" element={<LegacyPage><Profile /></LegacyPage>} />
-          <Route path="/settings" element={<LegacyPage><Settings /></LegacyPage>} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
 
         {/* Noma'lum manzillar */}
