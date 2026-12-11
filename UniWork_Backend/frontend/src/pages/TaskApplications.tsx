@@ -6,6 +6,7 @@ import PageBand from "../components/PageBand";
 import { Button, EmptyState, Loader, Stamp, Tag } from "../components/ui";
 import { api, errorMessage } from "../services/api";
 import { countByStatus } from "../services/cabinet";
+import { studyInfo } from "../services/profileOptions";
 import { daysLabel, formatDate, formatPrice, splitSkills, taskStatusLabel } from "../services/labels";
 import type { ApplicationStatus } from "../services/statuses";
 import type { Task } from "../services/tasks";
@@ -15,6 +16,8 @@ type Applicant = {
   full_name: string;
   skills: string | null;
   bio: string | null;
+  university?: string | null;
+  study_year?: number | null;
 };
 
 type TaskApplication = {
@@ -214,6 +217,11 @@ export default function TaskApplications() {
                       <span className="candidate-avatar" aria-hidden="true">{initials(application.student.full_name)}</span>
                       <div>
                         <h3>{application.student.full_name}</h3>
+                        {studyInfo(application.student.university, application.student.study_year) && (
+                          <p className="candidate-study">
+                            {studyInfo(application.student.university, application.student.study_year)}
+                          </p>
+                        )}
                         <p className="muted">Ariza: {formatDate(application.created_at)}</p>
                       </div>
                     </div>

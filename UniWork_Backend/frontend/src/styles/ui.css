@@ -440,3 +440,9 @@
   letter-spacing: .04em;
   text-transform: uppercase;
 }
+
+/* A whole sentence on a chip wraps inside it instead of widening the row. */
+.chip-sentence {
+  padding-block: 8px;
+  text-align: left;
+}

@@ -3,11 +3,30 @@ import { Link } from "react-router-dom";
 import { Check, Circle, Save } from "lucide-react";
 
 import PageBand from "../components/PageBand";
-import { Button, Input, Tag, TextArea } from "../components/ui";
+import { Button, ChoiceChips, Input, SkillPicker, TextArea } from "../components/ui";
 import { api, errorMessageWithRetry, setStoredUser } from "../services/api";
 import { profileChecklist } from "../services/cabinet";
 import { type CurrentUser, useCurrentUser } from "../services/currentUser";
-import { formatDate, roleLabel, splitSkills } from "../services/labels";
+import { CATEGORY_LABELS, formatDate, roleLabel } from "../services/labels";
+import {
+  STUDY_YEAR_OPTIONS,
+  UNIVERSITY_MAX_LENGTH,
+  UNIVERSITY_OPTIONS,
+  appendSentence,
+  bioStarters,
+  studyYearLabel,
+} from "../services/profileOptions";
+import { PROFILE_SKILLS_MAX_LENGTH, SKILL_CATEGORIES, joinSkills, normalizeSkills, skillsForCategory } from "../services/skills";
+
+// Six popular skills of each task category, under the skill search.
+const SKILL_SECTIONS = SKILL_CATEGORIES.map((category) => ({
+  title: CATEGORY_LABELS[category],
+  skills: skillsForCategory(category, 6),
+}));
+
+function validUniversity(text: string): string | null {
+  return text.length > UNIVERSITY_MAX_LENGTH ? `Ko'pi bilan ${UNIVERSITY_MAX_LENGTH} ta belgi.` : null;
+}
 
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
@@ -22,7 +41,9 @@ export default function Profile() {
   const [fullName, setFullName] = useState(user.full_name);
   const [email, setEmail] = useState(user.email);
   const [bio, setBio] = useState(user.bio ?? "");
-  const [skills, setSkills] = useState(user.skills ?? "");
+  const [skills, setSkills] = useState<string[]>(() => normalizeSkills(user.skills));
+  const [university, setUniversity] = useState<string | null>(user.university ?? null);
+  const [studyYear, setStudyYear] = useState<string | null>(user.study_year ? String(user.study_year) : null);
   const [currentPassword, setCurrentPassword] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -52,7 +73,13 @@ export default function Profile() {
         full_name: fullName.trim(),
         email: normalizeEmail(email),
         bio: bio.trim(),
-        skills: skills.trim(),
+        ...(isStudent
+          ? {
+              skills: joinSkills(skills),
+              university: university?.trim() || null,
+              study_year: studyYear ? Number(studyYear) : null,
+            }
+          : {}),
         ...(emailChanged ? { current_password: currentPassword } : {}),
       });
       setUser(data);
@@ -61,7 +88,9 @@ export default function Profile() {
       setFullName(data.full_name);
       setEmail(data.email);
       setBio(data.bio ?? "");
-      setSkills(data.skills ?? "");
+      setSkills(normalizeSkills(data.skills));
+      setUniversity(data.university ?? null);
+      setStudyYear(data.study_year ? String(data.study_year) : null);
       setSuccess("Profil saqlandi.");
     } catch (err) {
       // A wrong current password is 403: shown here, no logout.
@@ -71,8 +100,10 @@ export default function Profile() {
     }
   }
 
-  const skillTags = splitSkills(skills);
-  const checklist = profileChecklist({ full_name: fullName, skills, bio });
+  const checklist = profileChecklist({ full_name: fullName, skills: joinSkills(skills), bio });
+  const starters = isStudent
+    ? bioStarters({ university, studyYear: studyYear ? Number(studyYear) : null, skills })
+    : [];
 
   return (
     <>
@@ -120,6 +151,32 @@ export default function Profile() {
             />
           )}
 
+          {isStudent && (
+            <>
+              <ChoiceChips
+                id="profile-university"
+                label="Universitet"
+                options={UNIVERSITY_OPTIONS}
+                value={university}
+                onChange={setUniversity}
+                otherInputLabel="Universitet nomi"
+                otherInputProps={{ maxLength: UNIVERSITY_MAX_LENGTH, autoComplete: "organization" }}
+                validateOther={validUniversity}
+                disabled={saving}
+              />
+              <ChoiceChips
+                id="profile-year"
+                label="Kurs"
+                options={STUDY_YEAR_OPTIONS}
+                value={studyYear}
+                onChange={setStudyYear}
+                otherLabel={null}
+                formatCustom={(value) => studyYearLabel(Number(value))}
+                disabled={saving}
+              />
+            </>
+          )}
+
           <TextArea
             id="profile-bio"
             label={isCompany ? "Kompaniya haqida" : "Bio"}
@@ -132,23 +189,35 @@ export default function Profile() {
           />
 
           {isStudent && (
-            <div className="field">
-              <Input
-                id="profile-skills"
-                label="Ko'nikmalar"
-                hint="Vergul bilan ajrating. AI Matching shu ro'yxat bo'yicha topshiriq tanlaydi."
-                value={skills}
-                onChange={(event) => setSkills(event.target.value)}
-                placeholder="Python, FastAPI, SQL"
-                maxLength={2000}
-                disabled={saving}
-              />
-              {skillTags.length > 0 && (
-                <div className="tag-row" aria-label="Ko'nikmalar ko'rinishi">
-                  {skillTags.map((skill) => <Tag key={skill}>{skill}</Tag>)}
-                </div>
-              )}
+            <div className="field bio-starters">
+              <span className="field-label" id="bio-starters-label">Boshlang'ich gaplar</span>
+              <div className="chips" role="group" aria-labelledby="bio-starters-label">
+                {starters.map((sentence) => (
+                  <button
+                    key={sentence}
+                    type="button"
+                    className="chip chip-sentence"
+                    onClick={() => setBio((current) => appendSentence(current, sentence))}
+                    disabled={saving || bio.includes(sentence)}
+                  >
+                    + {sentence}
+                  </button>
+                ))}
+              </div>
             </div>
+          )}
+
+          {isStudent && (
+            <SkillPicker
+              id="profile-skills"
+              label="Ko'nikmalar"
+              hint="AI Matching shu ro'yxat bo'yicha topshiriq tanlaydi."
+              value={skills}
+              onChange={setSkills}
+              sections={SKILL_SECTIONS}
+              maxLength={PROFILE_SKILLS_MAX_LENGTH}
+              disabled={saving}
+            />
           )}
 
           {error && <p className="notice notice-error" role="alert">{error}</p>}
