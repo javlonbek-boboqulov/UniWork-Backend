@@ -457,6 +457,9 @@
 
 /* ---------- Ledger (earnings) ---------- */
 .ledger {
+  /* A grid item's min-width defaults to auto, so the 680px table would
+     widen the page column; with 0 the table scrolls inside .table-scroll. */
+  min-width: 0;
   padding-top: 20px;
 }
 
@@ -494,6 +497,9 @@
 }
 
 .ledger td a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
   font-weight: 600;
   text-decoration: none;
 }
