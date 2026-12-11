@@ -41,6 +41,10 @@ class User(Base):
         comment="Comma-separated skills for MVP",
     )
 
+    university: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # 1-4: bachelor's year; 5-6: master's year 1-2. NULL: not given.
+    study_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
     is_verified: Mapped[bool] = mapped_column(
         Boolean,
         default=False,

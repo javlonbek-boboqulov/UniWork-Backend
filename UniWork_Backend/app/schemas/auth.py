@@ -39,6 +39,9 @@ class UserUpdateRequest(BaseModel):
         default=None,
         max_length=2000,
     )
+    university: str | None = Field(default=None, max_length=120)
+    # 1-4: bachelor's year; 5-6: master's year 1-2. null clears it.
+    study_year: int | None = Field(default=None, ge=1, le=6)
     # Required only when `email` differs from the current one; never stored.
     current_password: str | None = Field(default=None, max_length=128)
 
@@ -69,6 +72,8 @@ class UserPublic(BaseModel):
     role: UserRole
     bio: str | None
     skills: str | None
+    university: str | None = None
+    study_year: int | None = None
     is_verified: bool
     company_status: str | None = None
     created_at: datetime

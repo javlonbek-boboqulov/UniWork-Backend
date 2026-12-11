@@ -83,6 +83,8 @@ class ApplicantSummary(BaseModel):
     full_name: str
     skills: str | None
     bio: str | None
+    university: str | None = None
+    study_year: int | None = None
 
 
 class TaskApplicationPublic(ApplicationPublic):
