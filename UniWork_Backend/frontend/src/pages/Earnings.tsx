@@ -1,122 +1,111 @@
 import { useEffect, useState } from "react";
-import { Wallet, Clock, CheckCircle, TrendingUp } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Wallet } from "lucide-react";
 
-import { api } from "../services/api";
-import { isActiveAccepted } from "../services/statuses";
+import PageBand from "../components/PageBand";
+import StatStrip from "../components/StatStrip";
+import { ButtonLink, EmptyState, Loader, Tag, type TagTone } from "../components/ui";
+import { api, errorMessage } from "../services/api";
+import { type LedgerState, ledgerRows, ledgerTotals } from "../services/cabinet";
+import { formatDate, formatPrice } from "../services/labels";
+import type { StudentApplication } from "../services/tasks";
 
-type Application = {
-  id: number;
-  status: string;
-  task?: { status?: string } | null;
+const STATE_TAG: Record<LedgerState, { label: string; tone: TagTone }> = {
+  in_progress: { label: "Ish jarayonda", tone: "amber" },
+  completed: { label: "Bajarildi", tone: "green" },
+  cancelled: { label: "Bekor qilingan", tone: "default" },
 };
 
-function Earnings() {
-  const [applications, setApplications] = useState<Application[]>([]);
+export default function Earnings() {
+  const [applications, setApplications] = useState<StudentApplication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchApplications = async () => {
-      try {
-        const data = await api.get<Application[]>("/applications/mine");
-        setApplications(data);
-      } catch (error) {
-        console.error("Earnings error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchApplications();
+    api
+      .get<StudentApplication[]>("/applications/mine")
+      .then((data) => setApplications(Array.isArray(data) ? data : []))
+      .catch((err) => setError(errorMessage(err, "Ma'lumotlarni yuklab bo'lmadi.")))
+      .finally(() => setLoading(false));
   }, []);
 
-  const acceptedApplications = applications.filter(isActiveAccepted);
+  const rows = ledgerRows(applications);
+  const totals = ledgerTotals(rows);
 
   return (
-    <div className="earnings-page">
-      <div className="page-heading">
-        <div>
-          <span className="section-label">MOLIYAVIY HOLAT</span>
-          <h1>Daromadlarim</h1>
-          <p>Loyihalaringiz va moliyaviy natijalaringiz.</p>
-        </div>
-      </div>
+    <>
+      <PageBand title="Daromad daftari" sub="Qabul qilingan ishlaringiz va ularning byudjeti bitta ro'yxatda." />
 
-      <div className="earnings-stats">
-        <div className="earning-card">
-          <div className="earning-icon purple">
-            <Wallet size={22} />
-          </div>
-          <span>Jami daromad</span>
-          <h2>$0.00</h2>
-          <small>Hozircha tasdiqlangan to‘lov yo‘q</small>
-        </div>
-
-        <div className="earning-card">
-          <div className="earning-icon blue">
-            <Clock size={22} />
-          </div>
-          <span>Kutilayotgan to‘lovlar</span>
-          <h2>$0.00</h2>
-          <small>To‘lov tasdiqlanishini kutmoqda</small>
-        </div>
-
-        <div className="earning-card">
-          <div className="earning-icon green">
-            <CheckCircle size={22} />
-          </div>
-          <span>Qabul qilingan arizalar</span>
-          <h2>{acceptedApplications.length}</h2>
-          <small>Company tomonidan qabul qilingan</small>
-        </div>
-
-        <div className="earning-card">
-          <div className="earning-icon pink">
-            <TrendingUp size={22} />
-          </div>
-          <span>Jami arizalar</span>
-          <h2>{applications.length}</h2>
-          <small>Yuborilgan barcha arizalar</small>
-        </div>
-      </div>
-
-      <div className="earnings-history">
-        <div className="earnings-history-heading">
-          <div>
-            <h2>To‘lovlar tarixi</h2>
-            <p>Barcha moliyaviy operatsiyalaringiz.</p>
-          </div>
-        </div>
-
+      <div className="page-width page-body cabinet-stack">
         {loading ? (
-          <div className="earnings-empty">Ma'lumotlar yuklanmoqda...</div>
+          <Loader label="Daftar yuklanmoqda..." />
+        ) : error ? (
+          <EmptyState tone="error" title="Yuklab bo'lmadi">{error}</EmptyState>
         ) : (
-          <div className="earnings-empty">
-            <div className="empty-wallet">
-              <Wallet size={30} />
-            </div>
+          <>
+            <StatStrip
+              raised
+              label="Daromad jamlanmasi"
+              items={[
+                { label: "Bajarilgan ishlar", value: formatPrice(totals.completed) },
+                { label: "Jarayondagi ishlar", value: formatPrice(totals.inProgress), tone: "amber" },
+                { label: "Faol topshiriqlar", value: totals.activeCount },
+              ]}
+            />
 
-            <h3>Hozircha to‘lovlar mavjud emas</h3>
+            {rows.length === 0 ? (
+              <EmptyState
+                icon={<Wallet size={24} />}
+                title="Daftar hozircha bo'sh"
+                action={<ButtonLink to="/tasks" variant="primary">Topshiriq topish</ButtonLink>}
+              >
+                Arizangiz qabul qilingach, ish shu yerga yoziladi.
+              </EmptyState>
+            ) : (
+              <section className="sheet ledger" aria-labelledby="ledger-title">
+                <h2 id="ledger-title">Yozuvlar</h2>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Sana</th>
+                        <th scope="col">Topshiriq</th>
+                        <th scope="col">Kompaniya</th>
+                        <th scope="col">Holat</th>
+                        <th scope="col" className="num">Summa</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row) => (
+                        <tr key={row.id}>
+                          <td>{formatDate(row.date)}</td>
+                          <td><Link to={`/tasks/${row.taskId}`}>{row.title}</Link></td>
+                          <td>{row.company}</td>
+                          <td><Tag tone={STATE_TAG[row.state].tone}>{STATE_TAG[row.state].label}</Tag></td>
+                          <td className={`num ledger-amount ledger-${row.state}`}>{formatPrice(row.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row" colSpan={4}>Bajarilgan ishlar jami</th>
+                        <td className="num ledger-total">{formatPrice(totals.completed)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </section>
+            )}
 
-            <p>
-              Topshiriqlarda qatnashing, arizalaringiz qabul qilinsin va
-              to‘lovlar tasdiqlangandan so‘ng bu yerda ko‘rinadi.
-            </p>
-          </div>
+            <section className="explain" aria-labelledby="explain-title">
+              <h2 id="explain-title">Holatlar nimani bildiradi</h2>
+              <p><strong>Ish jarayonda</strong>: arizangiz qabul qilingan, kompaniya natijani kutmoqda.</p>
+              <p><strong>Bajarildi</strong>: kompaniya topshiriqni yakunladi. Summa topshiriq byudjeti.</p>
+              <p><strong>Onlayn to'lov</strong>: hali ulanmagan. To'lov kompaniya bilan to'g'ridan-to'g'ri kelishiladi.</p>
+            </section>
+          </>
         )}
       </div>
-
-      <div className="earnings-note">
-        <CheckCircle size={18} />
-        <div>
-          <strong>Moliyaviy ma'lumotlar haqida</strong>
-          <p>
-            Daromad faqat haqiqiy to‘lov tasdiqlangandan keyin hisoblanadi.
-            Qabul qilingan ariza hali daromad hisoblanmaydi.
-          </p>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
-
-export default Earnings;

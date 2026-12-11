@@ -6,3 +6,4 @@ export { default as Input, TextArea } from "./Input";
 export { default as Stamp } from "./Stamp";
 export { default as Tag } from "./Tag";
 export { default as Loader } from "./Loader";
+export type { TagTone } from "./Tag";

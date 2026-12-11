@@ -69,3 +69,16 @@ export function useMyApplications(enabled: boolean) {
 
   return { byTask, loaded, error, reload: fetchMine, remember };
 }
+
+/** GET /applications/mine: each application with its task. */
+export type StudentApplication = MyApplication & {
+  created_at: string;
+  task: Task;
+};
+
+/** GET /tasks/mine: a company's own task with its application counts. */
+export type CompanyTask = Task & {
+  status: string;
+  applications_count: number;
+  pending_applications: number;
+};

@@ -1,271 +1,134 @@
 import { useState } from "react";
-import {
-  User,
-  Lock,
-  Bell,
-  ShieldCheck,
-  Save,
-  Eye,
-  EyeOff,
-  KeyRound,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 
+import PageBand from "../components/PageBand";
+import { Button, Input } from "../components/ui";
 import { api, errorMessageWithRetry, setSession } from "../services/api";
-
-import {
-  MAX_PASSWORD,
-  MIN_PASSWORD,
-  passwordFormError,
-} from "../services/passwords";
+import { MAX_PASSWORD, MIN_PASSWORD, passwordFormError } from "../services/passwords";
 
 type TokenResponse = { access_token: string; token_type: string };
 
-
-function Settings() {
-  const [activeTab, setActiveTab] = useState("profile");
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [applicationNotifications, setApplicationNotifications] =
-    useState(true);
+export default function Settings() {
   const [showPassword, setShowPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const [passwordSuccess, setPasswordSuccess] = useState("");
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [saving, setSaving] = useState(false);
 
   async function changePassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPasswordError("");
-    setPasswordSuccess("");
+    setError("");
+    setSuccess("");
 
     const problem = passwordFormError(currentPassword, newPassword, confirmPassword);
     if (problem) {
-      setPasswordError(problem);
+      setError(problem);
       return;
     }
 
-    setChangingPassword(true);
-
+    setSaving(true);
     try {
       const data = await api.post<TokenResponse>("/users/me/password", {
         current_password: currentPassword,
         new_password: newPassword,
       });
-
       // The change revokes every older token, including the one this page
       // used, so the new token from the response must replace it.
       setSession(data.access_token);
-
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setPasswordSuccess(
-        "Parol o‘zgartirildi. Boshqa qurilmalardagi sessiyalar yopildi."
-      );
+      setSuccess("Parol o'zgartirildi. Boshqa qurilmalardagi sessiyalar yopildi.");
     } catch (err) {
       // A wrong current password is 403: the API client does not log out.
-      setPasswordError(errorMessageWithRetry(err, "Parolni o‘zgartirib bo‘lmadi."));
+      setError(errorMessageWithRetry(err, "Parolni o'zgartirib bo'lmadi."));
     } finally {
-      setChangingPassword(false);
+      setSaving(false);
     }
   }
 
-  const tabs = [
-    { id: "profile", label: "Umumiy", icon: User },
-    { id: "security", label: "Xavfsizlik", icon: Lock },
-    { id: "notifications", label: "Bildirishnomalar", icon: Bell },
-  ];
+  const type = showPassword ? "text" : "password";
+  const toggle = (
+    <Button
+      variant="ghost"
+      iconOnly
+      onClick={() => setShowPassword((value) => !value)}
+      aria-label={showPassword ? "Parollarni yashirish" : "Parollarni ko'rsatish"}
+      aria-pressed={showPassword}
+    >
+      {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+    </Button>
+  );
 
   return (
-    <div className="settings-page">
-      <div className="settings-heading">
-        <span className="section-label">SHAXSIY KABINET</span>
-        <h1>Sozlamalar</h1>
-        <p>Hisobingiz va platforma sozlamalarini boshqaring.</p>
-      </div>
+    <>
+      <PageBand title="Sozlamalar" sub="Hisob xavfsizligi. Ism, email va ko'nikmalar Profil sahifasida." />
 
-      <div className="settings-layout">
-        <div className="settings-tabs">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
+      <div className="page-width page-body cabinet-grid">
+        <form className="sheet profile-form cabinet-main" onSubmit={changePassword}>
+          <h2 className="form-title">
+            <KeyRound size={22} aria-hidden="true" /> Parolni o'zgartirish
+          </h2>
 
-            return (
-              <button
-                key={tab.id}
-                className={activeTab === tab.id ? "active" : ""}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <Icon size={18} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+          <Input
+            id="current-password"
+            label="Joriy parol"
+            type={type}
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            maxLength={MAX_PASSWORD}
+            disabled={saving}
+            required
+            trailing={toggle}
+          />
+          <Input
+            id="new-password"
+            label="Yangi parol"
+            hint={`Kamida ${MIN_PASSWORD} ta belgi.`}
+            type={type}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            maxLength={MAX_PASSWORD}
+            disabled={saving}
+            required
+          />
+          <Input
+            id="confirm-password"
+            label="Yangi parolni takrorlang"
+            type={type}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            maxLength={MAX_PASSWORD}
+            disabled={saving}
+            required
+          />
 
-        <div className="settings-content">
-          {activeTab === "profile" && (
-            <div>
-              <h2>Umumiy sozlamalar</h2>
-              <p>Hisobingiz haqidagi asosiy ma’lumotlar.</p>
+          {error && <p className="notice notice-error" role="alert">{error}</p>}
+          {success && <p className="notice notice-success" role="status">{success}</p>}
 
-              <div className="settings-info">
-                <User size={20} />
-                <div>
-                  <strong>Shaxsiy profil</strong>
-                  <span>
-                    Ism, email va boshqa ma’lumotlarni Profil bo‘limida
-                    o‘zgartirishingiz mumkin.
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "security" && (
-            <div>
-              <h2>Xavfsizlik</h2>
-              <p>Hisobingiz xavfsizligini nazorat qiling.</p>
-
-              <div className="settings-info">
-                <ShieldCheck size={22} />
-                <div>
-                  <strong>Hisob himoyasi</strong>
-                  <span>
-                    Parolingizni hech kimga bermang va hisobingizdan
-                    foydalanib bo‘lgach tizimdan chiqing.
-                  </span>
-                </div>
-              </div>
-
-              <form className="settings-password" onSubmit={changePassword}>
-                <label htmlFor="current-password">Joriy parol</label>
-                <div className="password-input">
-                  <input
-                    id="current-password"
-                    type={showPassword ? "text" : "password"}
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Joriy parolingiz"
-                    autoComplete="current-password"
-                    maxLength={MAX_PASSWORD}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Parollarni ko‘rsatish"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-
-                <label htmlFor="new-password">Yangi parol</label>
-                <div className="password-input">
-                  <input
-                    id="new-password"
-                    type={showPassword ? "text" : "password"}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder={`Kamida ${MIN_PASSWORD} ta belgi`}
-                    autoComplete="new-password"
-                    maxLength={MAX_PASSWORD}
-                    required
-                  />
-                </div>
-
-                <label htmlFor="confirm-password">Yangi parolni tasdiqlang</label>
-                <div className="password-input">
-                  <input
-                    id="confirm-password"
-                    type={showPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Yangi parolni qayta kiriting"
-                    autoComplete="new-password"
-                    maxLength={MAX_PASSWORD}
-                    required
-                  />
-                </div>
-
-                {passwordError && (
-                  <p className="settings-message error">{passwordError}</p>
-                )}
-                {passwordSuccess && (
-                  <p className="settings-message success">{passwordSuccess}</p>
-                )}
-
-                <button
-                  className="settings-submit"
-                  type="submit"
-                  disabled={changingPassword}
-                >
-                  <KeyRound size={16} />
-                  {changingPassword ? "Saqlanmoqda..." : "Parolni o‘zgartirish"}
-                </button>
-
-                <small>
-                  Parol o‘zgargach boshqa qurilmalardagi barcha sessiyalar
-                  yopiladi.
-                </small>
-              </form>
-            </div>
-          )}
-
-          {activeTab === "notifications" && (
-            <div>
-              <h2>Bildirishnomalar</h2>
-              <p>Qanday xabarlarni olishni tanlang.</p>
-
-              <div className="notification-option">
-                <div>
-                  <strong>Email bildirishnomalar</strong>
-                  <span>Yangiliklar va muhim xabarlar.</span>
-                </div>
-
-                <input
-                  type="checkbox"
-                  checked={emailNotifications}
-                  onChange={(e) => setEmailNotifications(e.target.checked)}
-                />
-              </div>
-
-              <div className="notification-option">
-                <div>
-                  <strong>Ariza bildirishnomalari</strong>
-                  <span>Arizalaringiz holati o‘zgarganda.</span>
-                </div>
-
-                <input
-                  type="checkbox"
-                  checked={applicationNotifications}
-                  onChange={(e) =>
-                    setApplicationNotifications(e.target.checked)
-                  }
-                />
-              </div>
-
-              <div className="settings-info">
-                <Bell size={20} />
-                <div>
-                  <strong>Bildirishnoma sozlamalari</strong>
-                  <span>
-                    Tanlovlar hozircha faqat ushbu sahifada amal qiladi.
-                    Serverda saqlash funksiyasi hali ulanmagan.
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="settings-footer">
-            <span>UniWork · Hisob sozlamalari</span>
-            <Save size={17} />
+          <div className="form-actions">
+            <Button type="submit" variant="primary" disabled={saving}>
+              {saving ? "Saqlanmoqda..." : "Parolni o'zgartirish"}
+            </Button>
           </div>
-        </div>
+        </form>
+
+        <aside className="cabinet-side">
+          <section className="sheet side-card" aria-labelledby="security-note-title">
+            <h2 id="security-note-title">Nima bo'ladi</h2>
+            <p className="side-text">
+              Parol o'zgargach, boshqa qurilmalardagi barcha kirishlar yopiladi. Shu qurilmada esa ishni davom ettirasiz.
+            </p>
+            <Link to="/profile" className="text-link">Profilga o'tish</Link>
+          </section>
+        </aside>
       </div>
-    </div>
+    </>
   );
 }
-
-export default Settings;

@@ -1,66 +1,50 @@
-
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  FileText,
-  Clock3,
-  Wallet,
-  CalendarDays,
-  RefreshCw,
-  ArrowUpRight,
-  BriefcaseBusiness,
-  CheckCircle2,
-  XCircle,
-  Hourglass,
-  Undo2,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { FileText, RefreshCw } from "lucide-react";
+
+import PageBand from "../components/PageBand";
+import { Button, ButtonLink, EmptyState, Loader, Stamp } from "../components/ui";
 import { api, errorMessage } from "../services/api";
-import {
-  type ApplicationStatus,
-  applicationStatusInfo as statusInfo,
-} from "../services/statuses";
+import { countByStatus } from "../services/cabinet";
+import { formatDate, formatPrice } from "../services/labels";
+import type { ApplicationStatus } from "../services/statuses";
+import { type StudentApplication, withdrawConfirmText } from "../services/tasks";
 
-type Task = {
-  id: number;
-  title: string;
-  category: string;
-  budget_usd: number;
-  estimated_days: number;
-};
+type Filter = "all" | ApplicationStatus;
 
-type Application = {
-  id: number;
-  task_id: number;
-  student_id: number;
-  cover_letter: string | null;
-  status: ApplicationStatus;
-  created_at: string;
-  task: Task;
-};
+const TABS: { value: Filter; label: string }[] = [
+  { value: "all", label: "Hammasi" },
+  { value: "pending", label: "Kutilmoqda" },
+  { value: "accepted", label: "Qabul qilindi" },
+  { value: "rejected", label: "Rad etildi" },
+  { value: "withdrawn", label: "Qaytarib olingan" },
+];
+
+/** In this list a pending application reads "Kutilmoqda", not "Ariza yuborildi". */
+const STAMP_LABEL: Partial<Record<ApplicationStatus, string>> = { pending: "Kutilmoqda" };
 
 export default function Applications() {
-  const navigate = useNavigate();
-  const [applications, setApplications] = useState<Application[]>([]);
+  const [applications, setApplications] = useState<StudentApplication[]>([]);
+  const [filter, setFilter] = useState<Filter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<Set<number>>(new Set());
 
-  // State is set only after the request answers, so the effect below does
-  // not set state synchronously; loadApplications (buttons) resets first.
+  // State is set only after the request answers, so the mount effect does
+  // not set state synchronously; reload (button) resets first.
   const fetchApplications = useCallback(
     () =>
       api
-        .get<Application[]>("/applications/mine")
+        .get<StudentApplication[]>("/applications/mine")
         .then((data) => setApplications(Array.isArray(data) ? data : []))
-        .catch((err) =>
-          setError(errorMessage(err, "Arizalarni yuklab bo‘lmadi."))
-        )
+        .catch((err) => setError(errorMessage(err, "Arizalarni yuklab bo'lmadi.")))
         .finally(() => setLoading(false)),
     []
   );
 
-  function loadApplications() {
+  function reload() {
     setLoading(true);
     setError("");
     fetchApplications();
@@ -70,179 +54,117 @@ export default function Applications() {
     fetchApplications();
   }, [fetchApplications]);
 
-  async function withdrawApplication(application: Application) {
+  async function withdraw(application: StudentApplication) {
     const title = application.task?.title || `Topshiriq #${application.task_id}`;
-    if (
-      !window.confirm(
-        `"${title}" uchun arizangizni qaytarib olasizmi? Bu amalni ortga qaytarib bo‘lmaydi.`
-      )
-    ) {
-      return;
-    }
+    if (!window.confirm(withdrawConfirmText(title))) return;
 
     setWithdrawingId(application.id);
     setActionError("");
-
     try {
-      const updated = await api.post<Application>(
-        `/applications/${application.id}/withdraw`
-      );
+      const updated = await api.post<StudentApplication>(`/applications/${application.id}/withdraw`);
       setApplications((previous) =>
-        previous.map((item) =>
-          item.id === updated.id ? { ...item, status: updated.status } : item
-        )
+        previous.map((item) => (item.id === updated.id ? { ...item, status: updated.status } : item))
       );
+      setFresh((previous) => new Set(previous).add(application.id));
     } catch (err) {
-      setActionError(errorMessage(err, "Arizani qaytarib olib bo‘lmadi."));
+      setActionError(errorMessage(err, "Arizani qaytarib olib bo'lmadi."));
     } finally {
       setWithdrawingId(null);
     }
   }
 
-  const pendingCount = applications.filter(
-    (app) => app.status === "pending"
-  ).length;
-
-  const acceptedCount = applications.filter(
-    (app) => app.status === "accepted"
-  ).length;
-
-  const rejectedCount = applications.filter(
-    (app) => app.status === "rejected"
-  ).length;
+  const counts = countByStatus(applications);
+  const visible = filter === "all" ? applications : applications.filter((item) => item.status === filter);
 
   return (
-    <main className="applications-page">
-      <header className="applications-heading">
-        <div>
-          <div className="eyebrow">ARIZALAR NAZORATI</div>
-          <h1>Mening arizalarim</h1>
-          <p>Yuborgan arizalaringiz va ularning holatini kuzatib boring.</p>
+    <>
+      <PageBand
+        title="Arizalarim"
+        sub="Har bir arizaning holati muhr bilan belgilangan."
+        actions={
+          <Button variant="secondary" iconOnly onClick={reload} disabled={loading} aria-label="Ro'yxatni yangilash" title="Yangilash">
+            <RefreshCw size={20} aria-hidden="true" />
+          </Button>
+        }
+      >
+        <div className="band-tabs" role="group" aria-label="Holat bo'yicha saralash">
+          {TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              aria-pressed={filter === tab.value}
+              onClick={() => setFilter(tab.value)}
+            >
+              {tab.label}
+              <span className="band-tab-count">{counts[tab.value]}</span>
+            </button>
+          ))}
         </div>
+      </PageBand>
 
-        <button
-          className="applications-refresh"
-          onClick={loadApplications}
-          disabled={loading}
-        >
-          <RefreshCw size={16} />
-          Yangilash
-        </button>
-      </header>
-
-      <section className="applications-stats">
-        <article>
-          <FileText />
-          <span>Jami arizalar</span>
-          <strong>{applications.length}</strong>
-        </article>
-        <article>
-          <Hourglass />
-          <span>Kutilmoqda</span>
-          <strong>{pendingCount}</strong>
-        </article>
-        <article>
-          <CheckCircle2 />
-          <span>Qabul qilingan</span>
-          <strong>{acceptedCount}</strong>
-        </article>
-        <article>
-          <XCircle />
-          <span>Rad etilgan</span>
-          <strong>{rejectedCount}</strong>
-        </article>
-      </section>
-
-      <section className="applications-content">
-        <div className="applications-section-heading">
-          <div>
-            <h2>Yuborilgan arizalar</h2>
-            <p>{applications.length} ta ariza topildi</p>
-          </div>
-        </div>
-
-        {actionError && <p className="overview-message error">{actionError}</p>}
+      <div className="page-width page-body cabinet-stack">
+        {actionError && <p className="notice notice-error" role="alert">{actionError}</p>}
 
         {loading ? (
-          <div className="applications-state">
-            <span className="tasks-loader" />
-            <p>Arizalar yuklanmoqda...</p>
-          </div>
+          <Loader label="Arizalar yuklanmoqda..." />
         ) : error ? (
-          <div className="applications-state applications-error">
-            <p>{error}</p>
-            <button onClick={loadApplications}>Qayta urinish</button>
-          </div>
-        ) : applications.length === 0 ? (
-          <div className="applications-empty">
-            <span><FileText size={30} /></span>
-            <h3>Hozircha arizalar yo‘q</h3>
-            <p>Topshiriqlar orasidan o‘zingizga mos loyihani tanlang.</p>
-            <button onClick={() => navigate("/tasks")}>
-              Topshiriqlarni ko‘rish <ArrowUpRight size={16} />
-            </button>
-          </div>
+          <EmptyState tone="error" title="Yuklab bo'lmadi" action={<Button onClick={reload}>Qayta urinish</Button>}>
+            {error}
+          </EmptyState>
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={<FileText size={24} />}
+            title={filter === "all" ? "Hali ariza yubormagansiz" : "Bu holatda ariza yo'q"}
+            action={<ButtonLink to="/tasks" variant="primary">Topshiriqlarga o'tish</ButtonLink>}
+          >
+            Topshiriqlar ro'yxatidan mosini tanlab, kompaniyaga qisqa xat yozing.
+          </EmptyState>
         ) : (
-          <div className="applications-list">
-            {applications.map((application) => {
-              const status =
-                statusInfo[application.status] || statusInfo.pending;
-              const StatusIcon = status.icon;
-
-              return (
-                <article className="application-card" key={application.id}>
-                  <div className="application-card-top">
-                    <div className="application-project-icon">
-                      <BriefcaseBusiness size={21} />
-                    </div>
-
-                    <span className={`application-status ${status.className}`}>
-                      <StatusIcon size={14} />
-                      {status.label}
-                    </span>
-                  </div>
-
-                  <h3>{application.task?.title || `Topshiriq #${application.task_id}`}</h3>
-
-                  <div className="application-meta">
-                    <span><Wallet size={15} /> ${application.task?.budget_usd ?? 0}</span>
-                    <span><Clock3 size={15} /> {application.task?.estimated_days ?? "—"} kun</span>
-                    <span><CalendarDays size={15} /> {new Date(application.created_at).toLocaleDateString("uz-UZ")}</span>
-                  </div>
-
-                  {application.cover_letter && (
-                    <div className="application-letter">
-                      <strong>Yuborilgan xabar</strong>
-                      <p>{application.cover_letter}</p>
-                    </div>
+          <ul className="row-list">
+            {visible.map((application) => (
+              <li key={application.id} className="sheet app-row">
+                <div className="app-row-main">
+                  <h2>
+                    <Link to={`/tasks/${application.task_id}`}>
+                      {application.task?.title || `Topshiriq #${application.task_id}`}
+                    </Link>
+                  </h2>
+                  <p className="muted">
+                    {[application.task?.company_name, `yuborildi ${formatDate(application.created_at)}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <span className="task-price">{formatPrice(application.task?.budget_usd)}</span>
+                <div className="app-row-stamp">
+                  <Stamp
+                    status={application.status}
+                    animate={fresh.has(application.id)}
+                    label={STAMP_LABEL[application.status]}
+                  />
+                </div>
+                <div className="app-row-actions">
+                  <ButtonLink to={`/tasks/${application.task_id}`} variant="secondary" size="sm">Batafsil</ButtonLink>
+                  {application.status === "pending" && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => withdraw(application)}
+                      disabled={withdrawingId === application.id}
+                    >
+                      {withdrawingId === application.id ? "Qaytarilmoqda..." : "Qaytarib olish"}
+                    </Button>
                   )}
-
-                  <div className="application-card-bottom">
-                    <span>Ariza ID: #{application.id}</span>
-                    <div className="application-actions">
-                      {application.status === "pending" && (
-                        <button
-                          className="secondary"
-                          onClick={() => withdrawApplication(application)}
-                          disabled={withdrawingId === application.id}
-                        >
-                          <Undo2 size={15} />
-                          {withdrawingId === application.id
-                            ? "Qaytarilmoqda..."
-                            : "Arizani qaytarib olish"}
-                        </button>
-                      )}
-                      <button onClick={() => navigate(`/tasks/${application.task_id}`)}>
-                        Loyihani ko‘rish <ArrowUpRight size={15} />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
-      </section>
-    </main>
+
+        <p className="muted footnote">
+          Qaytarib olingan arizani qayta yuborib bo'lmaydi. Qabul qilingan ish "Daromad" bo'limida ko'rinadi.
+        </p>
+      </div>
+    </>
   );
 }

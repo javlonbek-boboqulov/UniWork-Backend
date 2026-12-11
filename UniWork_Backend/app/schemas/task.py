@@ -44,6 +44,13 @@ class TaskPublic(BaseModel):
     company_name: str | None = None
 
 
+class CompanyTaskPublic(TaskPublic):
+    """A company's own task with its application counts (GET /tasks/mine)."""
+
+    applications_count: int = 0
+    pending_applications: int = 0
+
+
 class ApplicationCreate(BaseModel):
     cover_letter: str | None = Field(default=None, max_length=5000)
 

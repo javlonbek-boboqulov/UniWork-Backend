@@ -1,80 +1,44 @@
-
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Save, BriefcaseBusiness } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Save } from "lucide-react";
 
+import PageBand from "../components/PageBand";
+import TaskForm from "../components/TaskForm";
+import { EMPTY_TASK_FORM, type TaskFormValues } from "../services/taskForm";
+import { Button, ButtonLink, EmptyState, Loader } from "../components/ui";
 import { api, errorMessage } from "../services/api";
-
-type TaskResponse = Partial<TaskForm> & { skills_required?: string | null };
-
-interface TaskForm {
-  title: string;
-  description: string;
-  category: string;
-  skills_required: string;
-  budget_usd: number;
-  estimated_days: number;
-}
-
-const initialForm: TaskForm = {
-  title: "",
-  description: "",
-  category: "development",
-  skills_required: "",
-  budget_usd: 150,
-  estimated_days: 10,
-};
+import type { Task } from "../services/tasks";
 
 export default function EditTask() {
   const navigate = useNavigate();
   const { taskId } = useParams();
 
-  const [form, setForm] = useState<TaskForm>(initialForm);
-  const [loading, setLoading] = useState(true);
+  const [initial, setInitial] = useState<TaskFormValues | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    async function loadTask() {
-      try {
-        const data = await api.get<TaskResponse>(`/tasks/${taskId}`);
-
-        setForm({
+    api
+      .get<Task>(`/tasks/${taskId}`)
+      .then((data) =>
+        setInitial({
           title: data.title ?? "",
           description: data.description ?? "",
-          category: data.category ?? "development",
+          category: data.category ?? EMPTY_TASK_FORM.category,
           skills_required: data.skills_required ?? "",
-          budget_usd: data.budget_usd ?? 150,
-          estimated_days: data.estimated_days ?? 10,
-        });
-      } catch (err) {
-        setError(errorMessage(err, "Ma'lumotlarni yuklab bo'lmadi."));
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadTask();
+          budget_usd: data.budget_usd ?? EMPTY_TASK_FORM.budget_usd,
+          estimated_days: data.estimated_days ?? EMPTY_TASK_FORM.estimated_days,
+        })
+      )
+      .catch((err) => setLoadError(errorMessage(err, "Topshiriqni yuklab bo'lmadi.")));
   }, [taskId]);
 
-  function updateField(
-    field: keyof TaskForm,
-    value: string | number
-  ) {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  }
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function save(values: TaskFormValues) {
     setError("");
     setSaving(true);
-
     try {
-      await api.patch(`/tasks/${taskId}`, form);
-
+      await api.patch(`/tasks/${taskId}`, values);
       navigate("/company/dashboard", { replace: true });
     } catch (err) {
       setError(errorMessage(err, "Topshiriqni saqlashda xatolik yuz berdi."));
@@ -83,127 +47,46 @@ export default function EditTask() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="tasks-state">
-        <span className="tasks-loader" />
-        <p>Topshiriq yuklanmoqda...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="overview-page">
-      <button
-        className="overview-view-button"
-        onClick={() => navigate("/company/dashboard")}
-      >
-        <ArrowLeft size={16} /> Orqaga
-      </button>
-
-      <div className="overview-heading" style={{ marginTop: 24 }}>
-        <div>
-          <div className="eyebrow">COMPANY WORKSPACE</div>
-          <h1>Topshiriqni tahrirlash</h1>
-          <p>Topshiriq ma'lumotlarini yangilang.</p>
-        </div>
+    <>
+      <PageBand
+        title="Topshiriqni tahrirlash"
+        sub={initial?.title}
+        before={
+          <Link to="/company/dashboard" className="back-link">
+            <ArrowLeft size={18} aria-hidden="true" /> Topshiriqlarimga qaytish
+          </Link>
+        }
+      />
+      <div className="page-width page-body form-page">
+        {loadError ? (
+          <EmptyState
+            tone="error"
+            title="Topshiriq ochilmadi"
+            action={<ButtonLink to="/company/dashboard" variant="secondary">Topshiriqlarimga qaytish</ButtonLink>}
+          >
+            {loadError}
+          </EmptyState>
+        ) : !initial ? (
+          <Loader label="Topshiriq yuklanmoqda..." />
+        ) : (
+          <TaskForm
+            initial={initial}
+            submitting={saving}
+            error={error}
+            onSubmit={save}
+            actions={
+              <>
+                <ButtonLink to="/company/dashboard" variant="secondary">Bekor qilish</ButtonLink>
+                <Button type="submit" variant="primary" disabled={saving}>
+                  <Save size={18} aria-hidden="true" />
+                  {saving ? "Saqlanmoqda..." : "O'zgarishlarni saqlash"}
+                </Button>
+              </>
+            }
+          />
+        )}
       </div>
-
-      <section className="overview-panel" style={{ maxWidth: 850 }}>
-        <div className="overview-panel-heading">
-          <div>
-            <h2>
-              <BriefcaseBusiness size={20} /> Topshiriq ma'lumotlari
-            </h2>
-            <p>O'zgartirishlarni saqlash uchun formani to'ldiring.</p>
-          </div>
-        </div>
-
-        {error && <p className="auth-error">{error}</p>}
-
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <label>Topshiriq nomi</label>
-          <input
-            className="auth-input"
-            value={form.title}
-            onChange={(e) => updateField("title", e.target.value)}
-            minLength={4}
-            maxLength={180}
-            required
-          />
-
-          <label>Batafsil tavsif</label>
-          <textarea
-            className="auth-input"
-            value={form.description}
-            onChange={(e) => updateField("description", e.target.value)}
-            minLength={20}
-            maxLength={10000}
-            rows={6}
-            required
-          />
-
-          <label>Kategoriya</label>
-          <select
-            className="auth-input"
-            value={form.category}
-            onChange={(e) => updateField("category", e.target.value)}
-          >
-            <option value="development">Dasturlash</option>
-            <option value="design">Dizayn</option>
-            <option value="testing">Testlash</option>
-            <option value="data">Data Science</option>
-            <option value="content">Kontent</option>
-            <option value="other">Boshqa</option>
-          </select>
-
-          <label>Kerakli ko'nikmalar</label>
-          <input
-            className="auth-input"
-            value={form.skills_required}
-            onChange={(e) =>
-              updateField("skills_required", e.target.value)
-            }
-            placeholder="Python, FastAPI, MySQL, Git"
-            maxLength={1000}
-          />
-
-          <label>Budjet (USD)</label>
-          <input
-            className="auth-input"
-            type="number"
-            value={form.budget_usd}
-            onChange={(e) =>
-              updateField("budget_usd", Number(e.target.value))
-            }
-            min={1}
-            max={1000000}
-            required
-          />
-
-          <label>Bajarish muddati (kun)</label>
-          <input
-            className="auth-input"
-            type="number"
-            value={form.estimated_days}
-            onChange={(e) =>
-              updateField("estimated_days", Number(e.target.value))
-            }
-            min={1}
-            max={365}
-            required
-          />
-
-          <button
-            className="auth-submit"
-            type="submit"
-            disabled={saving}
-          >
-            <Save size={17} />
-            {saving ? "Saqlanmoqda..." : "O'zgarishlarni saqlash"}
-          </button>
-        </form>
-      </section>
-    </div>
+    </>
   );
 }

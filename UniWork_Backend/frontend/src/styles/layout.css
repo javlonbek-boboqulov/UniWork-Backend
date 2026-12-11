@@ -184,28 +184,6 @@
   padding-top: 32px;
 }
 
-/* ---------- Legacy pages (redesigned in the next PR) ---------- */
-.legacy-frame {
-  padding-top: 28px;
-}
-
-.legacy-page {
-  padding: 28px;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-sheet);
-  background: #060a14;
-  color: #f5f5ff;
-  font-family: var(--font-text);
-}
-
-.legacy-page h1,
-.legacy-page h2,
-.legacy-page h3 {
-  color: inherit;
-  font-family: inherit;
-  letter-spacing: normal;
-}
-
 /* ---------- Tablet ---------- */
 @media (max-width: 960px) {
   .app-header-inner {
@@ -261,15 +239,6 @@
     padding-top: 20px;
   }
 
-  .legacy-frame {
-    width: 100%;
-    padding-top: 0;
-  }
-
-  .legacy-page {
-    padding: 16px;
-    border-width: 0 0 1.5px;
-  }
 
   .app-footer {
     display: flex;
@@ -301,7 +270,7 @@
     inset: auto 0 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     border-top: 2px solid var(--ink);
     background: var(--surface);
     padding-bottom: env(safe-area-inset-bottom);

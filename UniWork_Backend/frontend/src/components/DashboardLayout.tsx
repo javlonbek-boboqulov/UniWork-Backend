@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, FileText, LogOut, Plus, Settings, UserRound } from "lucide-react";
+import { BriefcaseBusiness, FileText, House, LogOut, Plus, Settings, UserRound } from "lucide-react";
 
 import { clearSession } from "../services/api";
 import { useCurrentUser } from "../services/currentUser";
@@ -12,6 +12,7 @@ type NavItem = { to: string; label: string; end?: boolean };
 
 const NAV: Record<string, NavItem[]> = {
   student: [
+    { to: "/dashboard", label: "Bosh sahifa", end: true },
     { to: "/tasks", label: "Topshiriqlar" },
     { to: "/applications", label: "Arizalarim" },
     { to: "/earnings", label: "Daromad" },
@@ -28,6 +29,7 @@ const NAV: Record<string, NavItem[]> = {
 
 /** Phone tab bar for students (< 640px). */
 const STUDENT_TABS = [
+  { to: "/dashboard", label: "Bosh sahifa", icon: House },
   { to: "/tasks", label: "Topshiriqlar", icon: BriefcaseBusiness },
   { to: "/applications", label: "Arizalarim", icon: FileText },
   { to: "/profile", label: "Profil", icon: UserRound },

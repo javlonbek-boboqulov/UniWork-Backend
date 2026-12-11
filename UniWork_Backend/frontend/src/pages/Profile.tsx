@@ -1,30 +1,13 @@
-
 import { useState } from "react";
-import {
-  User,
-  Mail,
-  FileText,
-  Code,
-  Save,
-  Loader2,
-  Lock,
-  CheckCircle,
-  AlertCircle,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Check, Circle, Save } from "lucide-react";
 
+import PageBand from "../components/PageBand";
+import { Button, Input, Tag, TextArea } from "../components/ui";
 import { api, errorMessageWithRetry, setStoredUser } from "../services/api";
-import { useCurrentUser } from "../services/currentUser";
-
-interface UserProfile {
-  id: number;
-  full_name: string;
-  email: string;
-  role: string;
-  bio: string | null;
-  skills: string | null;
-  is_verified: boolean;
-  created_at: string;
-}
+import { profileChecklist } from "../services/cabinet";
+import { type CurrentUser, useCurrentUser } from "../services/currentUser";
+import { formatDate, roleLabel, splitSkills } from "../services/labels";
 
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
@@ -33,7 +16,8 @@ function normalizeEmail(value: string): string {
 export default function Profile() {
   // ProtectedLayout has already loaded GET /users/me; start from that user.
   const { user, setUser } = useCurrentUser();
-  const [profile, setProfile] = useState<UserProfile>(user as UserProfile);
+  const isStudent = user.role === "student";
+  const isCompany = user.role === "company";
 
   const [fullName, setFullName] = useState(user.full_name);
   const [email, setEmail] = useState(user.email);
@@ -46,38 +30,31 @@ export default function Profile() {
   const [success, setSuccess] = useState("");
 
   // The backend asks for the current password only when the email changes.
-  const emailChanged = normalizeEmail(email) !== normalizeEmail(profile.email);
+  const emailChanged = normalizeEmail(email) !== normalizeEmail(user.email);
 
-  const handleSave = async () => {
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+
     if (fullName.trim().length < 2) {
-      setError("Ism kamida 2 ta belgidan iborat bo‘lishi kerak.");
+      setError("Ism kamida 2 ta belgidan iborat bo'lishi kerak.");
       return;
     }
-
-    if (!email.trim()) {
-      setError("Email manzilni kiriting.");
-      return;
-    }
-
     if (emailChanged && !currentPassword) {
-      setError("Email'ni o‘zgartirish uchun joriy parolni kiriting.");
+      setError("Email'ni o'zgartirish uchun joriy parolni kiriting.");
       return;
     }
 
     setSaving(true);
-    setError("");
-    setSuccess("");
-
     try {
-      const data = await api.patch<UserProfile>("/users/me", {
+      const data = await api.patch<CurrentUser>("/users/me", {
         full_name: fullName.trim(),
         email: normalizeEmail(email),
         bio: bio.trim(),
         skills: skills.trim(),
         ...(emailChanged ? { current_password: currentPassword } : {}),
       });
-
-      setProfile(data);
       setUser(data);
       setStoredUser(data);
       setCurrentPassword("");
@@ -85,183 +62,131 @@ export default function Profile() {
       setEmail(data.email);
       setBio(data.bio ?? "");
       setSkills(data.skills ?? "");
-
-      setSuccess("Profil muvaffaqiyatli saqlandi!");
+      setSuccess("Profil saqlandi.");
     } catch (err) {
       // A wrong current password is 403: shown here, no logout.
       setError(errorMessageWithRetry(err, "Profilni saqlashda xatolik yuz berdi."));
     } finally {
       setSaving(false);
     }
-  };
+  }
+
+  const skillTags = splitSkills(skills);
+  const checklist = profileChecklist({ full_name: fullName, skills, bio });
 
   return (
-    <div className="profile-page">
-      <div className="profile-header">
-        <div>
-          <span className="profile-eyebrow">ACCOUNT SETTINGS</span>
-          <h1>Mening profilim</h1>
-          <p>
-            Shaxsiy ma'lumotlaringiz va ko‘nikmalaringizni boshqaring.
-          </p>
-        </div>
+    <>
+      <PageBand
+        title="Profil"
+        sub={isStudent ? "Kompaniyalar arizangiz bilan birga shu ma'lumotlarni ko'radi." : "Hisobingiz haqidagi ma'lumotlar."}
+        actions={<span className="profile-avatar" aria-hidden="true">{(fullName.trim().charAt(0) || "?").toUpperCase()}</span>}
+      />
 
-        <div className="profile-avatar">
-          {fullName.trim().charAt(0).toUpperCase() || "U"}
-        </div>
-      </div>
+      <div className="page-width page-body cabinet-grid">
+        <form className="sheet profile-form cabinet-main" onSubmit={save} noValidate>
+          <Input
+            id="profile-name"
+            label={isCompany ? "Kompaniya nomi" : "To'liq ism"}
+            autoComplete={isCompany ? "organization" : "name"}
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            maxLength={120}
+            disabled={saving}
+            required
+          />
 
-      <div className="profile-card">
-        <div className="profile-card-heading">
-          <User size={20} />
-          <div>
-            <h2>Shaxsiy ma'lumotlar</h2>
-            <p>Hisobingiz haqidagi asosiy ma'lumotlar</p>
-          </div>
-        </div>
-
-        <div className="profile-info-grid">
-          <div className="profile-field">
-            <label htmlFor="full-name">To‘liq ism</label>
-            <div className="profile-readonly">
-              <User size={17} />
-              <input
-                id="full-name"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="To‘liq ismingiz"
-                maxLength={120}
-                disabled={saving}
-              />
-            </div>
-          </div>
-
-          <div className="profile-field">
-            <label htmlFor="profile-email">Email manzil</label>
-            <div className="profile-readonly">
-              <Mail size={17} />
-              <input
-                id="profile-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email manzilingiz"
-                disabled={saving}
-              />
-            </div>
-          </div>
+          <Input
+            id="profile-email"
+            label="Email manzili"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={saving}
+            required
+          />
 
           {emailChanged && (
-            <div className="profile-field">
-              <label htmlFor="profile-current-password">Joriy parol</label>
-              <div className="profile-readonly">
-                <Lock size={17} />
-                <input
-                  id="profile-current-password"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Email'ni o‘zgartirish uchun"
-                  autoComplete="current-password"
-                  maxLength={128}
-                  disabled={saving}
-                />
-              </div>
-            </div>
+            <Input
+              id="profile-current-password"
+              label="Joriy parol"
+              hint="Email'ni o'zgartirish uchun parolingizni tasdiqlang."
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              disabled={saving}
+              required
+            />
           )}
 
-          <div className="profile-field">
-            <label>Foydalanuvchi turi</label>
-            <div className="profile-readonly">
-              <span>{profile.role}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="profile-card">
-        <div className="profile-card-heading">
-          <FileText size={20} />
-          <div>
-            <h2>Men haqimda</h2>
-            <p>O‘zingiz haqingizda qisqacha ma'lumot yozing</p>
-          </div>
-        </div>
-
-        <div className="profile-field">
-          <label htmlFor="profile-bio">Bio</label>
-          <textarea
+          <TextArea
             id="profile-bio"
+            label={isCompany ? "Kompaniya haqida" : "Bio"}
+            hint={isStudent ? "2–3 gap: kimsiz, nimani yaxshi bilasiz, qanday ishlarni olishni xohlaysiz." : undefined}
             value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            placeholder="Masalan: Men backend dasturlashga qiziqaman..."
+            onChange={(event) => setBio(event.target.value)}
             rows={5}
             maxLength={2000}
             disabled={saving}
           />
-          <span className="profile-hint">{bio.length}/2000</span>
-        </div>
-      </div>
 
-      <div className="profile-card">
-        <div className="profile-card-heading">
-          <Code size={20} />
-          <div>
-            <h2>Mening ko‘nikmalarim</h2>
-            <p>
-              AI Matching sizga mos topshiriqlarni topishi uchun skills kiriting
-            </p>
-          </div>
-        </div>
-
-        <div className="profile-field">
-          <label htmlFor="profile-skills">Skills</label>
-          <textarea
-            id="profile-skills"
-            value={skills}
-            onChange={(e) => setSkills(e.target.value)}
-            placeholder="Python, FastAPI, SQL, JavaScript, React..."
-            rows={3}
-            maxLength={2000}
-            disabled={saving}
-          />
-          <span className="profile-hint">
-            Ko‘nikmalarni vergul bilan ajrating.
-          </span>
-        </div>
-      </div>
-
-      {error && (
-        <div className="profile-message error">
-          <AlertCircle size={18} />
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="profile-message success">
-          <CheckCircle size={18} />
-          {success}
-        </div>
-      )}
-
-      <div className="profile-actions">
-        <button
-          type="button"
-          className="profile-save-btn"
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <Loader2 className="spin" size={18} />
-          ) : (
-            <Save size={18} />
+          {isStudent && (
+            <div className="field">
+              <Input
+                id="profile-skills"
+                label="Ko'nikmalar"
+                hint="Vergul bilan ajrating. AI Matching shu ro'yxat bo'yicha topshiriq tanlaydi."
+                value={skills}
+                onChange={(event) => setSkills(event.target.value)}
+                placeholder="Python, FastAPI, SQL"
+                maxLength={2000}
+                disabled={saving}
+              />
+              {skillTags.length > 0 && (
+                <div className="tag-row" aria-label="Ko'nikmalar ko'rinishi">
+                  {skillTags.map((skill) => <Tag key={skill}>{skill}</Tag>)}
+                </div>
+              )}
+            </div>
           )}
 
-          {saving ? "Saqlanmoqda..." : "O‘zgarishlarni saqlash"}
-        </button>
+          {error && <p className="notice notice-error" role="alert">{error}</p>}
+          {success && <p className="notice notice-success" role="status">{success}</p>}
+
+          <div className="form-actions">
+            <Button type="submit" variant="primary" disabled={saving}>
+              <Save size={18} aria-hidden="true" />
+              {saving ? "Saqlanmoqda..." : "Saqlash"}
+            </Button>
+          </div>
+        </form>
+
+        <aside className="cabinet-side">
+          <section className="sheet side-card" aria-labelledby="account-title">
+            <h2 id="account-title">Hisob</h2>
+            <dl className="info-list">
+              <div><dt>Hisob turi</dt><dd>{roleLabel(user.role)}</dd></div>
+              {user.created_at && <div><dt>Ro'yxatdan o'tgan</dt><dd>{formatDate(user.created_at)}</dd></div>}
+            </dl>
+            <Link to="/settings" className="text-link">Parolni o'zgartirish</Link>
+          </section>
+
+          {isStudent && (
+            <section className="sheet side-card" aria-labelledby="checklist-title">
+              <h2 id="checklist-title">Profil to'liqligi</h2>
+              <ul className="checklist">
+                {checklist.map((check) => (
+                  <li key={check.label} className={check.done ? "done" : "todo"}>
+                    {check.done ? <Check size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}
+                    {check.label}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
       </div>
-    </div>
+    </>
   );
 }
