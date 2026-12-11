@@ -344,7 +344,6 @@ export default function Tasks() {
                         <Tag tone={isShortDeadline(task.estimated_days) ? "red" : "default"}>
                           {daysLabel(task.estimated_days)}
                         </Tag>
-                        {isShortDeadline(task.estimated_days) && <Tag tone="red">Muddat qisqa</Tag>}
                         {match && <Tag tone="green">{match.match_score}% mos</Tag>}
                         {application && (
                           <Stamp
