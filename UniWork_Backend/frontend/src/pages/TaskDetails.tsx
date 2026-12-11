@@ -55,6 +55,7 @@ export default function TaskDetails() {
   }, [taskId]);
 
   function applied(created: MyApplication) {
+    setFormError("");
     // The panel is replaced by the stamp: a second submit cannot happen.
     mine.remember(created);
     setFresh(true);
@@ -173,7 +174,15 @@ export default function TaskDetails() {
                   )}
                 </>
               ) : task.status === "open" ? (
-                <QuickApply task={task} idPrefix="apply" onApplied={applied} onConflict={mine.reload} />
+                <QuickApply
+                  task={task}
+                  idPrefix="apply"
+                  onApplied={applied}
+                  onConflict={(message) => {
+                    setFormError(message);
+                    mine.reload();
+                  }}
+                />
               ) : (
                 <p className="task-apply-lead">Bu topshiriq hozir arizalar qabul qilmaydi.</p>
               )}

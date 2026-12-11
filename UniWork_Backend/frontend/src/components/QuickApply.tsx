@@ -21,8 +21,12 @@ type QuickApplyProps = {
   /** Prefix for element ids; unique per panel on the page. */
   idPrefix: string;
   onApplied: (application: MyApplication) => void;
-  /** 409: an application already exists (another tab, a double click). */
-  onConflict: () => void;
+  /**
+   * 409: an application already exists (another tab, a double click). The
+   * panel goes away once the parent shows that application, so the parent
+   * shows the message.
+   */
+  onConflict: (message: string) => void;
 };
 
 const COVER_LETTER_MAX = 5000;
@@ -61,8 +65,9 @@ export default function QuickApply({ task, idPrefix, onApplied, onConflict }: Qu
       });
       onApplied(created);
     } catch (err) {
-      setError(errorMessage(err, "Ariza yuborilmadi."));
-      if (err instanceof ApiError && err.status === 409) onConflict();
+      const message = errorMessage(err, "Ariza yuborilmadi.");
+      if (err instanceof ApiError && err.status === 409) onConflict(message);
+      else setError(message);
     } finally {
       setSending(false);
     }

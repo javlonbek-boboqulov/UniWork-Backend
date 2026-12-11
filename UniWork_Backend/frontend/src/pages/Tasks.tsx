@@ -132,6 +132,7 @@ export default function Tasks() {
   }
 
   function applied(created: MyApplication) {
+    setActionError("");
     mine.remember(created);
     setFresh((current) => new Set(current).add(created.task_id));
     setApplyOpen(null);
@@ -415,7 +416,10 @@ export default function Tasks() {
                             task={task}
                             idPrefix={`apply-${task.id}`}
                             onApplied={applied}
-                            onConflict={mine.reload}
+                            onConflict={(message) => {
+                              setActionError(message);
+                              mine.reload();
+                            }}
                           />
                         </div>
                       )}
