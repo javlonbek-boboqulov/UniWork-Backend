@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BriefcaseBusiness, RefreshCw, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BriefcaseBusiness, ChevronDown, RefreshCw, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+
+import QuickApply from "../components/QuickApply";
 
 import { Button, ButtonLink, EmptyState, Loader, Stamp, Tag } from "../components/ui";
 import { ApiError, api, errorMessage } from "../services/api";
@@ -61,6 +63,8 @@ export default function Tasks() {
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState("");
+  // The card whose application panel is open (one at a time).
+  const [applyOpen, setApplyOpen] = useState<number | null>(null);
 
   // Sets state only after the request answers, so the mount effect does
   // not set state synchronously; loadTasks (buttons) resets first.
@@ -125,6 +129,12 @@ export default function Tasks() {
     setCategories([]);
     setBudgetFrom("");
     setBudgetTo("");
+  }
+
+  function applied(created: MyApplication) {
+    mine.remember(created);
+    setFresh((current) => new Set(current).add(created.task_id));
+    setApplyOpen(null);
   }
 
   async function withdraw(application: MyApplication) {
@@ -383,13 +393,32 @@ export default function Tasks() {
                             )
                           ) : (
                             mine.loaded && (
-                              <ButtonLink to={`/tasks/${task.id}#ariza`} variant="accent" size="sm">
+                              <Button
+                                variant="accent"
+                                size="sm"
+                                className="apply-toggle"
+                                aria-expanded={applyOpen === task.id}
+                                aria-controls={`apply-${task.id}`}
+                                onClick={() => setApplyOpen((open) => (open === task.id ? null : task.id))}
+                              >
                                 Ariza berish
-                              </ButtonLink>
+                                <ChevronDown size={16} aria-hidden="true" />
+                              </Button>
                             )
                           )}
                         </div>
                       </div>
+
+                      {applyOpen === task.id && !application && (
+                        <div id={`apply-${task.id}`} className="task-card-apply">
+                          <QuickApply
+                            task={task}
+                            idPrefix={`apply-${task.id}`}
+                            onApplied={applied}
+                            onConflict={mine.reload}
+                          />
+                        </div>
+                      )}
                     </article>
                   </li>
                 );
