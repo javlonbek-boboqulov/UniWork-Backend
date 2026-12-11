@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import { stampInfo, type StampStatus } from "../../services/statuses";
 import Button, { ButtonLink } from "./Button";
 import Card from "./Card";
+import ChoiceChips from "./ChoiceChips";
 import EmptyState from "./EmptyState";
 import Input, { TextArea } from "./Input";
+import SkillPicker from "./SkillPicker";
 import Stamp from "./Stamp";
 import Tag from "./Tag";
 
@@ -130,5 +132,71 @@ describe("EmptyState", () => {
 
   it("announces the error tone", () => {
     expect(html(<EmptyState title="Xato" tone="error" />)).toContain('role="alert"');
+  });
+});
+
+const noop = () => {};
+
+describe("ChoiceChips", () => {
+  const options = [
+    { value: "1", label: "1-kurs" },
+    { value: "2", label: "2-kurs" },
+  ];
+
+  it("renders a labelled group of pressable chips and a closed 'Boshqa' chip", () => {
+    const markup = html(<ChoiceChips id="year" label="Kurs" options={options} value="2" onChange={noop} />);
+    expect(markup).toContain('role="group"');
+    expect(markup).toContain('aria-labelledby="year-label"');
+    expect(markup).toMatch(/aria-pressed="false"[^>]*>1-kurs</);
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>2-kurs</);
+    expect(markup).toMatch(/aria-expanded="false"[^>]*>Boshqa…</);
+    expect(markup).not.toContain("year-other");
+  });
+
+  it("shows a typed value as its own pressed chip", () => {
+    const markup = html(
+      <ChoiceChips id="b" label="Byudjet" options={options} value="250" formatCustom={(v) => "$" + v} onChange={noop} />
+    );
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>\$250</);
+  });
+
+  it("marks every selected value when multiple, and can hide 'Boshqa'", () => {
+    const markup = html(
+      <ChoiceChips id="m" label="Gaplar" multiple options={options} value={["1", "2"]} otherLabel={null} onChange={noop} />
+    );
+    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(2);
+    expect(markup).not.toContain("Boshqa");
+  });
+});
+
+describe("SkillPicker", () => {
+  it("is an ARIA combobox tied to its listbox", () => {
+    const markup = html(<SkillPicker id="skills" label="Ko'nikmalar" value={[]} onChange={noop} />);
+    expect(markup).toContain('role="combobox"');
+    expect(markup).toContain('aria-controls="skills-list"');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toMatch(/id="skills-list" role="listbox"/);
+    expect(markup).toContain('for="skills"');
+  });
+
+  it("lists chosen skills as removable chips with a count", () => {
+    const markup = html(<SkillPicker id="s" label="K" value={["Python", "SQL"]} onChange={noop} />);
+    expect(markup).toContain('aria-label="Python: olib tashlash"');
+    expect(markup).toContain("2/20 ta tanlangan");
+  });
+
+  it("marks popular skills that are already chosen, ignoring case", () => {
+    const markup = html(
+      <SkillPicker
+        id="s"
+        label="K"
+        value={["python"]}
+        sections={[{ title: "Dasturlash", skills: ["Python", "Go"] }]}
+        onChange={noop}
+      />
+    );
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>Python</);
+    expect(markup).toMatch(/aria-pressed="false"[^>]*>Go</);
+    expect(markup).toContain(">Boshqa…<");
   });
 });
