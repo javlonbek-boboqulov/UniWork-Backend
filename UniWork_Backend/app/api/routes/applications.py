@@ -96,7 +96,7 @@ def my_applications(
 
     query = (
         select(TaskApplication)
-        .options(joinedload(TaskApplication.task))
+        .options(joinedload(TaskApplication.task).joinedload(Task.company))
         .where(TaskApplication.student_id == current_user.id)
         .order_by(TaskApplication.created_at.desc())
     )
@@ -118,7 +118,10 @@ def task_applications(
     # Applicants (and the task) come in the same query, not one per row.
     query = (
         select(TaskApplication)
-        .options(joinedload(TaskApplication.student), joinedload(TaskApplication.task))
+        .options(
+            joinedload(TaskApplication.student),
+            joinedload(TaskApplication.task).joinedload(Task.company),
+        )
         .where(TaskApplication.task_id == task_id)
         .order_by(TaskApplication.created_at.desc(), TaskApplication.id.desc())
     )

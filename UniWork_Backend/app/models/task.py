@@ -37,3 +37,8 @@ class Task(Base):
 
     company = relationship("User", back_populates="posted_tasks")
     applications = relationship("TaskApplication", back_populates="task", cascade="all, delete-orphan")
+
+    @property
+    def company_name(self) -> str | None:
+        """Shown to students on task cards. Load Task.company in list queries."""
+        return self.company.full_name if self.company is not None else None

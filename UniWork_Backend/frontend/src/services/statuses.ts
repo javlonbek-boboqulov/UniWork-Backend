@@ -1,24 +1,35 @@
 import { CheckCircle2, Hourglass, XCircle } from "lucide-react";
 
+import { APPLICATION_STATUS_LABELS, taskStatusLabel } from "./labels";
+
+export { taskStatusLabel };
+
 export type ApplicationStatus = "pending" | "accepted" | "rejected" | "withdrawn";
 
 export const applicationStatusInfo = {
-  pending: { label: "Kutilmoqda", className: "pending", icon: Hourglass },
-  accepted: { label: "Qabul qilindi", className: "accepted", icon: CheckCircle2 },
-  rejected: { label: "Rad etildi", className: "rejected", icon: XCircle },
-  withdrawn: { label: "Qaytarib olingan", className: "withdrawn", icon: XCircle },
+  pending: { label: APPLICATION_STATUS_LABELS.pending, className: "pending", icon: Hourglass },
+  accepted: { label: APPLICATION_STATUS_LABELS.accepted, className: "accepted", icon: CheckCircle2 },
+  rejected: { label: APPLICATION_STATUS_LABELS.rejected, className: "rejected", icon: XCircle },
+  withdrawn: { label: APPLICATION_STATUS_LABELS.withdrawn, className: "withdrawn", icon: XCircle },
 } satisfies Record<ApplicationStatus, { label: string; className: string; icon: unknown }>;
 
-const TASK_STATUS_LABELS: Record<string, string> = {
-  open: "Ochiq",
-  in_progress: "Bajarilmoqda",
-  completed: "Yakunlangan",
-  cancelled: "Bekor qilingan",
-};
+/** Colour families of the design tokens (see styles/tokens.css). */
+export type StatusTone = "amber" | "green" | "red" | "ink";
 
-export function taskStatusLabel(status: string): string {
-  return TASK_STATUS_LABELS[status] ?? status;
-}
+/**
+ * What the stamp says for each state change. A pending application is
+ * stamped "Ariza yuborildi" (the student's own action), the rest use the
+ * outcome. "completed" is the task's own final state.
+ */
+export type StampStatus = ApplicationStatus | "completed";
+
+export const stampInfo = {
+  pending: { label: "Ariza yuborildi", tone: "amber" },
+  accepted: { label: APPLICATION_STATUS_LABELS.accepted, tone: "green" },
+  rejected: { label: APPLICATION_STATUS_LABELS.rejected, tone: "red" },
+  withdrawn: { label: "Qaytarib olindi", tone: "ink" },
+  completed: { label: "Bajarildi", tone: "green" },
+} satisfies Record<StampStatus, { label: string; tone: StatusTone }>;
 
 type ApplicationWithTask = {
   status: string;

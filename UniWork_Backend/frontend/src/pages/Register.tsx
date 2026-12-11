@@ -1,20 +1,29 @@
-
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Zap, User, Mail, Lock, ArrowRight, GraduationCap, Building2 } from "lucide-react";
-import { api, errorMessage } from "../services/api";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+
+import AuthShell from "../components/AuthShell";
+import RoleSwitch, { type AccountRole } from "../components/RoleSwitch";
+import { Button, Input } from "../components/ui";
+import { api, errorMessageWithRetry } from "../services/api";
+import { safeNextPath } from "../services/redirect";
 
 export default function Register() {
-  const [role, setRole] = useState<"student" | "company">("student");
+  const [params] = useSearchParams();
+  const next = safeNextPath(params.get("next"));
+  const [role, setRole] = useState<AccountRole>(params.get("role") === "company" ? "company" : "student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
       await api.post(
@@ -23,42 +32,77 @@ export default function Register() {
         { token: null }
       );
 
-      navigate("/login", { state: { email } });
+      const query = new URLSearchParams({ role });
+      if (next) query.set("next", next);
+      navigate(`/login?${query}`, { state: { email } });
     } catch (err) {
-      setError(
-        errorMessage(err, "Ro‘yxatdan o‘tib bo‘lmadi. Ma’lumotlarni tekshiring.")
-      );
+      setError(errorMessageWithRetry(err, "Ro'yxatdan o'tib bo'lmadi. Ma'lumotlarni tekshiring."));
+    } finally {
+      setLoading(false);
     }
   }
 
+  const isStudent = role === "student";
+
   return (
-    <main className="auth-page">
-      <Link to="/" className="auth-brand"><span><Zap size={22} fill="currentColor" /></span> UniWork</Link>
-      <section className="auth-card register-card">
-        <div className="auth-symbol"><GraduationCap size={24} /></div>
-        <div className="eyebrow auth-eyebrow">KELAJAGINGIZ SHU YERDAN BOSHLANADI</div>
-        <h1>Ro‘yxatdan o‘tish</h1>
-        <p className="auth-subtitle">Hisob yarating va yangi imkoniyatlarni kashf eting.</p>
+    <AuthShell
+      title="Ro'yxatdan o'tish"
+      subtitle={isStudent
+        ? "Talaba hisobini yarating va topshiriqlarga ariza bering."
+        : "Kompaniya hisobini yarating. Admin tasdiqlagach topshiriq joylay olasiz."}
+      footer={<>Hisobingiz bormi? <Link to={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Kirish</Link></>}
+    >
+      <RoleSwitch value={role} onChange={setRole} />
 
-        <div className="role-switch">
-          <button type="button" className={role === "student" ? "selected" : ""} onClick={() => setRole("student")}><GraduationCap size={17} /> Talaba</button>
-          <button type="button" className={role === "company" ? "selected" : ""} onClick={() => setRole("company")}><Building2 size={17} /> Kompaniya</button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="auth-form">
-          <label>{role === "student" ? "To‘liq ism" : "Kompaniya nomi"}</label>
-          <div className="auth-input"><User size={17} /><input value={name} onChange={e => setName(e.target.value)} placeholder={role === "student" ? "Ism Familiya" : "Kompaniya nomi"} required /></div>
-          <label>Email manzili</label>
-          <div className="auth-input"><Mail size={17} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" required /></div>
-          <label>Parol</label>
-          <div className="auth-input"><Lock size={17} /><input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Kamida 8 ta belgi" minLength={8} required /></div>
-          {error && <p className="auth-error">{String(error)}</p>}
-          <button className="auth-submit" type="submit">Hisob yaratish <ArrowRight size={17} /></button>
-        </form>
-        <p className="auth-switch-text">Hisobingiz bormi? <Link to="/login">Kirish</Link></p>
-        <Link to="/" className="auth-back">← Bosh sahifaga qaytish</Link>
-      </section>
-      <p className="auth-footnote">© 2026 UniWork · Imkoniyatingizni ro‘yobga chiqaring</p>
-    </main>
+      <form onSubmit={handleSubmit} className="auth-form">
+        <Input
+          id="register-name"
+          label={isStudent ? "To'liq ism" : "Kompaniya nomi"}
+          autoComplete={isStudent ? "name" : "organization"}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={isStudent ? "Ism Familiya" : "Kompaniya nomi"}
+          required
+        />
+        <Input
+          id="register-email"
+          label="Email manzili"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="email@example.com"
+          required
+        />
+        <Input
+          id="register-password"
+          label="Parol"
+          type={showPassword ? "text" : "password"}
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Kamida 8 ta belgi"
+          hint="Kamida 8 ta belgi."
+          minLength={8}
+          required
+          trailing={
+            <Button
+              variant="ghost"
+              iconOnly
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Parolni yashirish" : "Parolni ko'rsatish"}
+              aria-pressed={showPassword}
+              aria-controls="register-password"
+            >
+              {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+            </Button>
+          }
+        />
+        {error && <p className="notice notice-error" role="alert">{error}</p>}
+        <Button type="submit" variant="accent" block disabled={loading}>
+          {loading ? "Yaratilmoqda..." : "Hisob yaratish"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

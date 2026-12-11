@@ -1,59 +1,66 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { BriefcaseBusiness, RefreshCw, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+
+import { Button, ButtonLink, EmptyState, Loader, Stamp, Tag } from "../components/ui";
+import { ApiError, api, errorMessage } from "../services/api";
 import {
-  Search,
-  BriefcaseBusiness,
-  Clock3,
-  ArrowUpRight,
-  SlidersHorizontal,
-  RefreshCw,
-  ArrowLeft,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+  CATEGORY_OPTIONS,
+  categoryLabel,
+  daysLabel,
+  formatPrice,
+  isShortDeadline,
+} from "../services/labels";
+import {
+  type MatchTask,
+  type MyApplication,
+  type Task,
+  useMyApplications,
+  withdrawConfirmText,
+} from "../services/tasks";
 
-type Task = {
-  id: number;
-  title: string;
-  description?: string;
-  category?: string;
-  budget_usd?: number;
-  estimated_days?: number;
-  skills_required?: string;
-};
+type Mode = "all" | "matching";
 
-type MatchTask = Task & {
-  match_score: number;
-  matched_skills: string[];
-  missing_skills: string[];
-  match_reason: string;
-};
+/**
+ * GET /tasks/ returns only open tasks (status defaults to "open") and at
+ * most 20 of them (the default limit). When the page is full there may be
+ * more, so the heading must not present 20 as the total.
+ */
+const TASKS_PAGE_SIZE = 20;
 
-import { api, errorMessage } from "../services/api";
+function openTasksText(count: number): string {
+  return count >= TASKS_PAGE_SIZE
+    ? `Eng yangi ${count} ta ochiq topshiriq`
+    : `${count} ta ochiq topshiriq`;
+}
 
-const categories = [
-  { value: "all", label: "Barchasi" },
-  { value: "development", label: "Dasturlash" },
-  { value: "design", label: "Dizayn" },
-  { value: "testing", label: "Testlash" },
-  { value: "data", label: "Data & AI" },
-  { value: "content", label: "Kontent" },
-  { value: "other", label: "Boshqa" },
-];
+function parseBudget(value: string): number | null {
+  if (!value.trim()) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
 
 export default function Tasks() {
-  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") ?? "";
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [matches, setMatches] = useState<MatchTask[]>([]);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [mode, setMode] = useState<"all" | "matching">("all");
+  const [mode, setMode] = useState<Mode>("all");
+  const [categories, setCategories] = useState<string[]>([]);
+  const [budgetFrom, setBudgetFrom] = useState("");
+  const [budgetTo, setBudgetTo] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [matchingLoaded, setMatchingLoaded] = useState(false);
+  // GET /tasks/matching/me answers 400 when the profile has no skills.
+  const [needsSkills, setNeedsSkills] = useState(false);
+
+  const mine = useMyApplications(true);
+  const [fresh, setFresh] = useState<Set<number>>(new Set());
+  const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState("");
 
   // Sets state only after the request answers, so the mount effect does
   // not set state synchronously; loadTasks (buttons) resets first.
@@ -62,9 +69,7 @@ export default function Tasks() {
       api
         .get<Task[] | { items?: Task[] }>("/tasks/")
         .then((data) => setTasks(Array.isArray(data) ? data : data.items || []))
-        .catch((err) =>
-          setError(errorMessage(err, "Topshiriqlarni yuklab bo‘lmadi."))
-        )
+        .catch((err) => setError(errorMessage(err, "Topshiriqlarni yuklab bo'lmadi.")))
         .finally(() => setLoading(false)),
     []
   );
@@ -73,18 +78,21 @@ export default function Tasks() {
     setLoading(true);
     setError("");
     fetchTasks();
+    mine.reload();
   }
 
   async function loadMatching() {
     setLoading(true);
     setError("");
+    setNeedsSkills(false);
 
     try {
       const data = await api.get<MatchTask[]>("/tasks/matching/me");
       setMatches(Array.isArray(data) ? data : []);
       setMatchingLoaded(true);
     } catch (err) {
-      setError(errorMessage(err, "AI Matching natijalarini yuklab bo‘lmadi."));
+      setNeedsSkills(err instanceof ApiError && err.status === 400);
+      setError(errorMessage(err, "AI Matching natijalarini yuklab bo'lmadi."));
     } finally {
       setLoading(false);
     }
@@ -102,6 +110,44 @@ export default function Tasks() {
     }
   }
 
+  function setSearch(value: string) {
+    setParams(value ? { q: value } : {}, { replace: true });
+  }
+
+  function toggleCategory(value: string) {
+    setCategories((current) =>
+      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
+    );
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setCategories([]);
+    setBudgetFrom("");
+    setBudgetTo("");
+  }
+
+  async function withdraw(application: MyApplication) {
+    const task = tasks.find((item) => item.id === application.task_id);
+    if (!window.confirm(withdrawConfirmText(task?.title ?? `Topshiriq #${application.task_id}`))) return;
+
+    setWithdrawingId(application.id);
+    setActionError("");
+    try {
+      const updated = await api.post<MyApplication>(`/applications/${application.id}/withdraw`);
+      mine.remember({ ...application, status: updated.status });
+      setFresh((current) => new Set(current).add(application.task_id));
+    } catch (err) {
+      setActionError(errorMessage(err, "Arizani qaytarib olib bo'lmadi."));
+    } finally {
+      setWithdrawingId(null);
+    }
+  }
+
+  const minBudget = parseBudget(budgetFrom);
+  const maxBudget = parseBudget(budgetTo);
+  const activeFilters = categories.length + (minBudget !== null ? 1 : 0) + (maxBudget !== null ? 1 : 0);
+
   const filteredTasks = useMemo(() => {
     const source: Task[] = mode === "matching" ? matches : tasks;
     const term = search.trim().toLowerCase();
@@ -110,263 +156,249 @@ export default function Tasks() {
       const matchesSearch = !term || [
         task.title,
         task.description,
-        task.category,
+        categoryLabel(task.category),
         task.skills_required,
+        task.company_name,
       ].some((value) => value?.toLowerCase().includes(term));
-
-      const matchesCategory =
-        category === "all" || task.category === category;
-
-      return matchesSearch && matchesCategory;
+      const matchesCategory = categories.length === 0 || categories.includes(task.category ?? "other");
+      const budget = task.budget_usd ?? 0;
+      const matchesBudget =
+        (minBudget === null || budget >= minBudget) && (maxBudget === null || budget <= maxBudget);
+      return matchesSearch && matchesCategory && matchesBudget;
     });
-  }, [tasks, matches, search, category, mode]);
+  }, [tasks, matches, search, categories, minBudget, maxBudget, mode]);
 
-  const currentMatches = mode === "matching" ? matches : [];
+  const matchById = useMemo(() => new Map(matches.map((item) => [item.id, item])), [matches]);
 
   return (
-    <main className="tasks-page">
-      <div className="tasks-back-row">
-        <button
-          className="tasks-back-button"
-          onClick={() => {
-            if (window.history.state?.idx > 0) {
-              navigate(-1);
-            } else {
-              navigate("/dashboard");
-            }
-          }}
-        >
-          <span className="tasks-back-icon">
-            <ArrowLeft size={18} />
-          </span>
-          <span>
-            <strong>Orqaga</strong>
-            <small>Oldingi sahifaga qaytish</small>
-          </span>
-        </button>
-      </div>
-
-      <header className="tasks-heading">
-        <div>
-          <div className="eyebrow">YANGI IMKONIYATLAR</div>
-          <h1>Topshiriqlar</h1>
-          <p>Bilimingizni amaliy loyihalarda sinab ko‘ring va daromad toping.</p>
-        </div>
-
-        <button
-          className="tasks-refresh"
-          onClick={mode === "matching" ? loadMatching : loadTasks}
-          disabled={loading}
-        >
-          <RefreshCw size={16} className={loading ? "spin-icon" : ""} />
-          Yangilash
-        </button>
-      </header>
-
-      <div className="tasks-mode-switch">
-        <button
-          className={mode === "all" ? "active" : ""}
-          onClick={() => setMode("all")}
-        >
-          <BriefcaseBusiness size={17} />
-          Barcha topshiriqlar
-        </button>
-
-        <button
-          className={mode === "matching" ? "active" : ""}
-          onClick={showMatching}
-        >
-          <Sparkles size={17} />
-          AI Matching
-        </button>
-      </div>
-
-      {mode === "matching" && (
-        <div className="matching-intro">
-          <Sparkles size={23} />
-          <div>
-            <h3>Sizga mos topshiriqlar</h3>
-            <p>
-              Profilingizdagi ko‘nikmalar asosida mos loyihalar saralanadi.
-            </p>
-          </div>
-        </div>
-      )}
-
-      <section className="tasks-toolbar">
-        <div className="tasks-search">
-          <Search size={18} />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Loyiha, ko‘nikma yoki texnologiya qidiring..."
-          />
-        </div>
-
-        <div className="tasks-filter-label">
-          <SlidersHorizontal size={16} />
-          Kategoriya
-        </div>
-
-        <div className="tasks-categories">
-          {categories.map((item) => (
-            <button
-              key={item.value}
-              className={category === item.value ? "selected" : ""}
-              onClick={() => setCategory(item.value)}
+    <>
+      <section className="page-band grid-paper">
+        <div className="page-width">
+          <div className="page-band-inner">
+            <div>
+              <h1>Topshiriqlar</h1>
+              <p className="page-band-sub">
+                {loading && tasks.length === 0 ? "Yuklanmoqda..." : openTasksText(tasks.length)}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              iconOnly
+              onClick={mode === "matching" ? loadMatching : loadTasks}
+              disabled={loading}
+              aria-label="Ro'yxatni yangilash"
+              title="Yangilash"
             >
-              {item.label}
+              <RefreshCw size={20} aria-hidden="true" />
+            </Button>
+          </div>
+
+          <form className="tasks-search" role="search" onSubmit={(event) => event.preventDefault()}>
+            <label htmlFor="tasks-q" className="visually-hidden">Topshiriq qidirish</label>
+            <Search size={20} aria-hidden="true" className="tasks-search-icon" />
+            <input
+              id="tasks-q"
+              className="input"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Nomi yoki ko'nikma bo'yicha"
+            />
+          </form>
+
+          <div className="tasks-modes" role="group" aria-label="Ko'rinish">
+            <button type="button" aria-pressed={mode === "all"} onClick={() => setMode("all")}>
+              <BriefcaseBusiness size={18} aria-hidden="true" /> Barchasi
             </button>
-          ))}
+            <button type="button" aria-pressed={mode === "matching"} onClick={showMatching}>
+              <Sparkles size={18} aria-hidden="true" /> AI Matching
+            </button>
+          </div>
         </div>
       </section>
 
-      <div className="tasks-results-heading">
-        <div>
-          <h2>
-            {mode === "matching" ? "Sizga mos loyihalar" : "Mavjud loyihalar"}
-          </h2>
-          <p>{filteredTasks.length} ta topshiriq topildi</p>
-        </div>
+      <div className="page-width page-body tasks-layout">
+        <Button
+          variant="secondary"
+          className="tasks-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="tasks-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          Filtrlar{activeFilters > 0 ? ` (${activeFilters})` : ""}
+        </Button>
 
-        <span className="tasks-live">
-          <i /> Jonli ma’lumot
-        </span>
-      </div>
+        <aside id="tasks-filters" className={`tasks-filters${filtersOpen ? " open" : ""}`} aria-label="Filtrlar">
+          <fieldset>
+            <legend>Yo'nalish</legend>
+            <div className="chips">
+              {CATEGORY_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className="chip"
+                  aria-pressed={categories.includes(option.value)}
+                  onClick={() => toggleCategory(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
-      {loading ? (
-        <div className="tasks-state">
-          <span className="tasks-loader" />
-          <p>
-            {mode === "matching"
-              ? "AI sizga mos loyihalarni qidirmoqda..."
-              : "Topshiriqlar yuklanmoqda..."}
-          </p>
-        </div>
-      ) : error ? (
-        <div className="tasks-state tasks-error">
-          <AlertCircle size={28} />
-          <p>{error}</p>
-          {mode === "matching" && error.toLowerCase().includes("skills") && (
-            <button onClick={() => navigate("/profile")}>
-              Profilga o‘tish
-            </button>
+          <fieldset>
+            <legend>Byudjet, $</legend>
+            <div className="budget-range">
+              <label>
+                <span>dan</span>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={budgetFrom}
+                  onChange={(event) => setBudgetFrom(event.target.value)}
+                  placeholder="0"
+                />
+              </label>
+              <label>
+                <span>gacha</span>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={budgetTo}
+                  onChange={(event) => setBudgetTo(event.target.value)}
+                  placeholder="1000"
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          {activeFilters > 0 && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>Filtrlarni tozalash</Button>
           )}
-          <button
-            onClick={mode === "matching" ? loadMatching : loadTasks}
-          >
-            Qayta urinish
-          </button>
-        </div>
-      ) : filteredTasks.length === 0 ? (
-        <div className="tasks-state">
-          <BriefcaseBusiness size={34} />
-          <h3>Topshiriqlar topilmadi</h3>
-          <p>
-            {mode === "matching"
-              ? "Hozircha ko‘nikmalaringizga mos ochiq topshiriq topilmadi."
-              : "Qidiruv yoki kategoriya filtrini o‘zgartirib ko‘ring."}
-          </p>
-          <button
-            onClick={() => {
-              setSearch("");
-              setCategory("all");
-            }}
-          >
-            Filtrlarni tozalash
-          </button>
-        </div>
-      ) : (
-        <div className="tasks-grid">
-          {filteredTasks.map((task, index) => {
-            const match = currentMatches.find((item) => item.id === task.id);
+        </aside>
 
-            return (
-              <article
-                className="task-card"
-                key={task.id}
-                style={{ animationDelay: `${index * 65}ms` }}
-              >
-                <div className="task-card-top">
-                  <span className="task-card-icon">
-                    <BriefcaseBusiness size={21} />
-                  </span>
-                  <span className="task-category">
-                    {task.category || "Boshqa"}
-                  </span>
-                </div>
+        <section className="tasks-results" aria-live="polite" aria-busy={loading}>
+          {mode === "matching" && !loading && !error && (
+            <p className="tasks-matching-note">
+              <Sparkles size={18} aria-hidden="true" />
+              Profilingizdagi ko'nikmalar asosida saralangan topshiriqlar.
+            </p>
+          )}
 
-                {match && (
-                  <div className="match-score">
-                    <Sparkles size={15} />
-                    {match.match_score}% moslik
-                  </div>
-                )}
+          {mine.error && <p className="notice notice-error">{mine.error}</p>}
+          {actionError && <p className="notice notice-error" role="alert">{actionError}</p>}
 
-                <h3>{task.title}</h3>
+          {loading ? (
+            <Loader label={mode === "matching" ? "Mos topshiriqlar qidirilmoqda..." : "Topshiriqlar yuklanmoqda..."} />
+          ) : error ? (
+            <EmptyState
+              tone="error"
+              title="Yuklab bo'lmadi"
+              action={
+                <>
+                  {mode === "matching" && needsSkills && (
+                    <ButtonLink to="/profile" variant="secondary">Profilga o'tish</ButtonLink>
+                  )}
+                  <Button onClick={mode === "matching" ? loadMatching : loadTasks}>Qayta urinish</Button>
+                </>
+              }
+            >
+              {error}
+            </EmptyState>
+          ) : filteredTasks.length === 0 ? (
+            <EmptyState
+              icon={<BriefcaseBusiness size={24} />}
+              title="Topshiriqlar topilmadi"
+              action={<Button variant="secondary" onClick={clearFilters}>Filtrlarni tozalash</Button>}
+            >
+              {mode === "matching"
+                ? "Hozircha ko'nikmalaringizga mos ochiq topshiriq yo'q."
+                : "Qidiruv yoki filtrlarni o'zgartirib ko'ring."}
+            </EmptyState>
+          ) : (
+            <ul className="task-list">
+              {filteredTasks.map((task) => {
+                const match = mode === "matching" ? matchById.get(task.id) : undefined;
+                const application = mine.byTask.get(task.id);
+                return (
+                  <li key={task.id}>
+                    <article className="sheet sheet-hover task-card" aria-labelledby={`task-${task.id}-title`}>
+                      <div className="task-card-head">
+                        <h2 id={`task-${task.id}-title`}>
+                          <Link to={`/tasks/${task.id}`}>{task.title}</Link>
+                        </h2>
+                        <p className="task-price">{formatPrice(task.budget_usd)}</p>
+                      </div>
 
-                <p className="task-card-description">
-                  {task.description || "Ushbu loyiha bo‘yicha yangi imkoniyat."}
-                </p>
+                      <p className="task-card-text">
+                        {task.description || "Tavsif berilmagan."}
+                      </p>
 
-                {match && (
-                  <div className="match-details">
-                    <p>{match.match_reason}</p>
+                      <div className="tag-row">
+                        <Tag>{categoryLabel(task.category)}</Tag>
+                        <Tag tone={isShortDeadline(task.estimated_days) ? "red" : "default"}>
+                          {daysLabel(task.estimated_days)}
+                        </Tag>
+                        {isShortDeadline(task.estimated_days) && <Tag tone="red">Muddat qisqa</Tag>}
+                        {match && <Tag tone="green">{match.match_score}% mos</Tag>}
+                        {application && (
+                          <Stamp
+                            status={application.status}
+                            animate={fresh.has(task.id)}
+                            className="task-card-stamp"
+                          />
+                        )}
+                      </div>
 
-                    {match.matched_skills.length > 0 && (
-                      <div className="match-skills">
-                        <strong>
-                          <CheckCircle2 size={14} /> Mos ko‘nikmalar
-                        </strong>
-                        <div>
-                          {match.matched_skills.map((skill) => (
-                            <span key={skill}>{skill}</span>
-                          ))}
+                      {match && (
+                        <div className="match-box">
+                          <p>{match.match_reason}</p>
+                          {match.matched_skills.length > 0 && (
+                            <p><strong>Mos ko'nikmalar:</strong> {match.matched_skills.join(", ")}</p>
+                          )}
+                          {match.missing_skills.length > 0 && (
+                            <p><strong>O'rganish kerak:</strong> {match.missing_skills.join(", ")}</p>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="task-card-foot">
+                        <span className="task-company">{task.company_name || "Kompaniya"}</span>
+                        <div className="task-card-actions">
+                          <ButtonLink to={`/tasks/${task.id}`} variant="secondary" size="sm">Batafsil</ButtonLink>
+                          {application ? (
+                            application.status === "pending" && (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() => withdraw(application)}
+                                disabled={withdrawingId === application.id}
+                              >
+                                {withdrawingId === application.id ? "Qaytarilmoqda..." : "Qaytarib olish"}
+                              </Button>
+                            )
+                          ) : (
+                            mine.loaded && (
+                              <ButtonLink to={`/tasks/${task.id}#ariza`} variant="accent" size="sm">
+                                Ariza berish
+                              </ButtonLink>
+                            )
+                          )}
                         </div>
                       </div>
-                    )}
-
-                    {match.missing_skills.length > 0 && (
-                      <div className="match-skills missing">
-                        <strong>O‘rganish kerak</strong>
-                        <div>
-                          {match.missing_skills.map((skill) => (
-                            <span key={skill}>{skill}</span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {!match && (
-                  <div className="task-card-skills">
-                    {(task.skills_required || "Ko‘nikmalar ko‘rsatilmagan")
-                      .split(",")
-                      .slice(0, 4)
-                      .map((skill) => (
-                        <span key={skill}>{skill.trim()}</span>
-                      ))}
-                  </div>
-                )}
-
-                <div className="task-card-bottom">
-                  <div>
-                    <strong>${task.budget_usd ?? 0}</strong>
-                    <small>
-                      <Clock3 size={13} /> {task.estimated_days ?? "—"} kun
-                    </small>
-                  </div>
-
-                  <button onClick={() => navigate(`/tasks/${task.id}`)}>
-                    Batafsil <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </main>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

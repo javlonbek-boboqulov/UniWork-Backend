@@ -1,0 +1,371 @@
+/* Landing page: the whole page sits on squared paper. */
+
+.landing {
+  min-height: 100vh;
+}
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 80px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.segment {
+  display: inline-flex;
+  padding: 3px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.segment button {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-control-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.segment button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.landing-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.landing-login {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 14px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.landing-login:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Hero ---------- */
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 56px;
+  align-items: center;
+  padding: 64px 0 72px;
+}
+
+.landing-copy h1 {
+  margin-top: 14px;
+  font-size: var(--fs-58);
+  line-height: 1.05;
+}
+
+.landing-lead {
+  max-width: 54ch;
+  margin-top: 22px;
+  color: var(--ink-soft);
+  font-size: var(--fs-18);
+}
+
+.landing-search {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  max-width: 560px;
+  margin-top: 30px;
+}
+
+.landing-search .input {
+  flex: 1;
+  min-width: 0;
+  padding-left: 46px;
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.landing-search-icon {
+  position: absolute;
+  left: 15px;
+  top: 14px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.landing-note {
+  margin-top: 10px;
+  color: var(--ink-muted);
+  font-size: var(--fs-14);
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.landing-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 600px;
+  margin: 36px 0 0;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+}
+
+.landing-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end; /* numbers line up at the top */
+  gap: 2px;
+  padding: 14px 16px;
+}
+
+.landing-stats > div + div {
+  border-left: 1.5px dashed var(--rule);
+}
+
+.landing-stats dt {
+  color: var(--ink-muted);
+  font-size: var(--fs-13);
+}
+
+.landing-stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-28);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.landing-stat-skeleton {
+  width: 48px;
+  height: 30px;
+}
+
+/* ---------- Sample sheets on the desk ---------- */
+.landing-desk {
+  position: relative;
+  min-height: 420px;
+}
+
+.landing-sheet {
+  position: absolute;
+  width: min(100%, 340px);
+  padding: 26px 24px 24px;
+  box-shadow: var(--shadow-hard);
+}
+
+.landing-sheet-one {
+  top: 0;
+  left: 0;
+  transform: rotate(-3deg);
+}
+
+.landing-sheet-two {
+  right: 0;
+  bottom: 0;
+  transform: rotate(2.5deg);
+}
+
+.landing-sheet-note {
+  position: absolute;
+  top: -13px;
+  left: 18px;
+  padding: 1px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.landing-sheet h3 {
+  font-size: var(--fs-18);
+}
+
+.landing-sheet-price {
+  margin-top: 10px;
+  color: var(--red);
+  font-family: var(--font-display);
+  font-size: var(--fs-28);
+  font-weight: 800;
+}
+
+.landing-sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.landing-sheet .landing-stamp {
+  position: absolute;
+  right: 18px;
+  top: 58px;
+  animation-delay: 1s;
+}
+
+/* ---------- Steps ---------- */
+.landing-steps-band {
+  padding: 56px 0 64px;
+  border-top: 2px solid var(--ink);
+  background: var(--bg);
+}
+
+.landing-steps-band h2 {
+  font-size: var(--fs-28);
+}
+
+.landing-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-steps li {
+  padding: 24px;
+}
+
+.landing-step-number {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  color: var(--red-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.landing-steps h3 {
+  font-size: var(--fs-18);
+}
+
+.landing-steps p {
+  margin-top: 8px;
+  color: var(--ink-soft);
+}
+
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 24px 0 32px;
+  border-top: 1.5px solid var(--ink);
+  color: var(--ink-soft);
+  font-size: var(--fs-14);
+}
+
+.landing-footer small {
+  margin-left: auto;
+  font-size: var(--fs-13);
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1024px) {
+  .landing-hero {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .landing-desk {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 0 12px;
+  }
+
+  .segment {
+    order: 3;
+    width: 100%;
+  }
+
+  .segment button {
+    flex: 1;
+    min-height: var(--tap);
+  }
+
+  .landing-header-cta {
+    padding-inline: 12px;
+  }
+
+  .landing-hero {
+    padding: 32px 0 48px;
+  }
+
+  .landing-copy h1 {
+    font-size: var(--fs-40);
+  }
+
+  .landing-lead {
+    font-size: var(--fs-16);
+  }
+
+  .landing-search {
+    flex-direction: column;
+  }
+
+  .landing-search .btn {
+    width: 100%;
+  }
+
+  .landing-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-stats > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .landing-stats > div:nth-child(n + 3) {
+    border-top: 1.5px dashed var(--rule);
+  }
+
+  .landing-desk {
+    display: grid;
+    gap: 28px;
+    min-height: 0;
+    padding: 0 6px 10px;
+  }
+
+  .landing-sheet {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+
+  .landing-steps {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .landing-footer small {
+    margin-left: 0;
+  }
+}

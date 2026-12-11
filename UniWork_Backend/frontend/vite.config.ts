@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     // The shared on-disk module cache (node_modules/.vitest-cache) gave
     // intermittent "Vitest failed to find the runner" failures on Windows
     // right after files changed. The suite is small, so it gains nothing.

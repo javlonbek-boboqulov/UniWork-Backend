@@ -1,93 +1,49 @@
-
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import {
-  Zap,
-  LayoutDashboard,
-  BriefcaseBusiness,
-  FileText,
-  Wallet,
-  UserRound,
-  Settings,
-  LogOut,
-  Search,
-  Bell,
-  Menu,
-  X,
-  Building2,
-  ShieldCheck,
-} from "lucide-react";
-import { useState } from "react";
+import { BriefcaseBusiness, FileText, LogOut, Plus, Settings, UserRound } from "lucide-react";
 
 import { clearSession } from "../services/api";
 import { useCurrentUser } from "../services/currentUser";
+import { roleLabel } from "../services/labels";
+import { homePathFor } from "../services/roles";
+import Logo from "./Logo";
+import { buttonClassName } from "./ui/buttonClassName";
 
-const studentMenuItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
+type NavItem = { to: string; label: string; end?: boolean };
+
+const NAV: Record<string, NavItem[]> = {
+  student: [
+    { to: "/tasks", label: "Topshiriqlar" },
+    { to: "/applications", label: "Arizalarim" },
+    { to: "/earnings", label: "Daromad" },
+  ],
+  company: [
+    { to: "/company/dashboard", label: "Topshiriqlarim", end: true },
+    { to: "/profile", label: "Kompaniya profili" },
+  ],
+  admin: [
+    { to: "/admin/dashboard", label: "Boshqaruv paneli", end: true },
+    { to: "/profile", label: "Profil" },
+  ],
+};
+
+/** Phone tab bar for students (< 640px). */
+const STUDENT_TABS = [
   { to: "/tasks", label: "Topshiriqlar", icon: BriefcaseBusiness },
-  { to: "/applications", label: "Mening arizalarim", icon: FileText },
-  { to: "/earnings", label: "Daromad", icon: Wallet },
+  { to: "/applications", label: "Arizalarim", icon: FileText },
   { to: "/profile", label: "Profil", icon: UserRound },
-  { to: "/settings", label: "Sozlamalar", icon: Settings },
 ];
 
-const companyMenuItems = [
-  {
-    to: "/company/dashboard",
-    label: "Boshqaruv paneli",
-    icon: LayoutDashboard,
-    end: true,
-  },
-  { to: "/profile", label: "Kompaniya profili", icon: Building2 },
-  { to: "/settings", label: "Sozlamalar", icon: Settings },
-];
-
-const adminMenuItems = [
-  {
-    to: "/admin/dashboard",
-    label: "Boshqaruv paneli",
-    icon: LayoutDashboard,
-    end: true,
-  },
-  {
-    to: "/profile",
-    label: "Admin profili",
-    icon: UserRound,
-  },
-  {
-    to: "/settings",
-    label: "Sozlamalar",
-    icon: Settings,
-  },
-];
+function navClass({ isActive }: { isActive: boolean }) {
+  return `app-nav-link${isActive ? " active" : ""}`;
+}
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
-
-  const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useCurrentUser();
 
-  const isCompany = user?.role === "company";
-  const isAdmin = user?.role === "admin";
-
-  const menuItems = isAdmin
-    ? adminMenuItems
-    : isCompany
-      ? companyMenuItems
-      : studentMenuItems;
-
-  const name = user?.full_name || user?.email || "Foydalanuvchi";
-
-  const role = isAdmin
-    ? "Administrator"
-    : isCompany
-      ? "Kompaniya"
-      : "Talaba";
-
-  const menuTitle = isAdmin
-    ? "ADMIN MENYUSI"
-    : isCompany
-      ? "KOMPANIYA MENYUSI"
-      : "ASOSIY MENYU";
+  const role = user.role in NAV ? user.role : "student";
+  const isStudent = role === "student";
+  const name = user.full_name || user.email || "Foydalanuvchi";
 
   function logout() {
     clearSession();
@@ -95,123 +51,81 @@ export default function DashboardLayout() {
   }
 
   return (
-    <main className="workspace">
-      {mobileOpen && (
-        <button
-          className="workspace-overlay"
-          aria-label="Menyuni yopish"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+    <div className={`app-shell${isStudent ? " has-tabbar" : ""}`}>
+      <a className="skip-link" href="#main">Asosiy qismga o'tish</a>
 
-      <aside
-        className={`workspace-sidebar ${mobileOpen ? "mobile-open" : ""}`}
-      >
-        <div className="workspace-brand-row">
-          <NavLink to="/" className="workspace-brand">
-            <span>
-              <Zap size={22} fill="currentColor" />
-            </span>
-            UniWork
-          </NavLink>
+      <header className="app-header grid-paper">
+        <div className="app-header-inner page-width">
+          <Logo to={homePathFor(role)} />
 
-          <button
-            className="workspace-close"
-            onClick={() => setMobileOpen(false)}
-          >
-            <X size={19} />
-          </button>
-        </div>
+          <nav className={`app-nav${isStudent ? " app-nav-student" : ""}`} aria-label="Asosiy menyu">
+            {NAV[role].map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
+                {item.label}
+              </NavLink>
+            ))}
+            {role === "company" && (
+              <NavLink
+                to="/company/tasks/new"
+                className={buttonClassName({ variant: "accent", size: "sm" }, "app-nav-cta")}
+              >
+                <Plus size={18} aria-hidden="true" />
+                Yangi topshiriq
+              </NavLink>
+            )}
+          </nav>
 
-        <p className="workspace-label">{menuTitle}</p>
-
-        <nav className="workspace-nav">
-          {menuItems.map(({ to, label, icon: Icon, end }) => (
+          <div className="app-account">
             <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `workspace-nav-link ${isActive ? "active" : ""}`
-              }
+              to="/settings"
+              className={buttonClassName({ variant: "ghost", iconOnly: true }, "app-account-extra")}
+              aria-label="Sozlamalar"
+              title="Sozlamalar"
             >
-              <Icon size={18} />
+              <Settings size={20} aria-hidden="true" />
+            </NavLink>
+            <NavLink to="/profile" className="app-avatar-link" aria-label={`Profil: ${name}`}>
+              <span className="app-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+              <span className="app-account-text">
+                <strong>{name}</strong>
+                <small>{roleLabel(user.role)}</small>
+              </span>
+            </NavLink>
+            <button
+              type="button"
+              className={buttonClassName({ variant: "ghost", iconOnly: true }, "app-account-extra")}
+              onClick={logout}
+              aria-label="Chiqish"
+              title="Chiqish"
+            >
+              <LogOut size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" className="app-main">
+        <Outlet />
+      </main>
+
+      {/* On phones the header keeps only logo and avatar: settings and
+          logout move here, below the content. */}
+      <footer className="app-footer page-width">
+        {isStudent && <NavLink to="/earnings" className="app-footer-link">Daromad</NavLink>}
+        <NavLink to="/settings" className="app-footer-link">Sozlamalar</NavLink>
+        <button type="button" className="app-footer-link" onClick={logout}>Chiqish</button>
+      </footer>
+
+      {isStudent && (
+        <nav className="app-tabbar" aria-label="Pastki menyu">
+          {STUDENT_TABS.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={({ isActive }) => `app-tab${isActive ? " active" : ""}`}>
+              <Icon size={22} aria-hidden="true" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
-
-        <div className="workspace-sidebar-bottom">
-          <div className="workspace-security">
-            <span>
-              {isAdmin ? <ShieldCheck size={17} /> : "✓"}
-            </span>
-            <div>
-              <strong>{isAdmin ? "Admin nazorati" : "Xavfsiz profil"}</strong>
-              <small>
-                {isAdmin
-                  ? "Platforma boshqaruvi"
-                  : "Akkauntingiz himoyalangan"}
-              </small>
-            </div>
-          </div>
-
-          <button className="workspace-logout" onClick={logout}>
-            <LogOut size={18} />
-            Chiqish
-          </button>
-        </div>
-      </aside>
-
-      <section className="workspace-main">
-        <header className="workspace-topbar">
-          <button
-            className="workspace-menu-button"
-            aria-label="Menyuni ochish"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu size={20} />
-          </button>
-
-          <div className="workspace-search">
-            <Search size={17} />
-            <input
-              placeholder={
-                isAdmin
-                  ? "Kompaniya qidiring..."
-                  : isCompany
-                    ? "Topshiriq yoki talaba qidiring..."
-                    : "Topshiriq yoki ko‘nikma qidiring..."
-              }
-            />
-            <kbd>⌘ K</kbd>
-          </div>
-
-          <button
-            className="workspace-notification"
-            aria-label="Bildirishnomalar"
-          >
-            <Bell size={19} />
-            <i />
-          </button>
-
-          <div className="workspace-user">
-            <span className="workspace-avatar">
-              {name.charAt(0).toUpperCase()}
-            </span>
-
-            <div>
-              <strong>{name}</strong>
-              <small>{role}</small>
-            </div>
-          </div>
-        </header>
-
-        <div className="workspace-page" key={window.location.pathname}>
-          <Outlet />
-        </div>
-      </section>
-    </main>
+      )}
+    </div>
   );
 }

@@ -1,17 +1,10 @@
-
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  Zap,
-  Mail,
-  Lock,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  Building2,
-} from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 
+import AuthShell from "../components/AuthShell";
+import RoleSwitch, { type AccountRole } from "../components/RoleSwitch";
+import { Button, Input } from "../components/ui";
 import {
   ApiError,
   api,
@@ -19,6 +12,8 @@ import {
   errorMessageWithRetry,
   setSession,
 } from "../services/api";
+import { safeNextPath } from "../services/redirect";
+import { homePathFor } from "../services/roles";
 
 type TokenResponse = { access_token: string; token_type: string };
 type UserProfile = { id: number; role: string };
@@ -33,8 +28,13 @@ function loginErrorMessage(err: unknown): string {
 }
 
 export default function Login() {
-  const [role, setRole] = useState<"student" | "company">("student");
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const next = safeNextPath(params.get("next"));
+  const registeredEmail = (location.state as { email?: string } | null)?.email ?? "";
+
+  const [role, setRole] = useState<AccountRole>(params.get("role") === "company" ? "company" : "student");
+  const [email, setEmail] = useState(registeredEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -70,14 +70,9 @@ export default function Login() {
       }
 
       setSession(data.access_token, profile);
-
-      if (profile.role === "admin") {
-        navigate("/admin/dashboard", { replace: true });
-      } else if (profile.role === "company") {
-        navigate("/company/dashboard", { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
+      // Back to where the visitor started (e.g. a landing search); the
+      // route guards still send other roles to their own home page.
+      navigate(next ?? homePathFor(profile.role), { replace: true });
     } catch (err) {
       setError(loginErrorMessage(err));
     } finally {
@@ -85,108 +80,63 @@ export default function Login() {
     }
   }
 
+  const registerLink = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
+
   return (
-    <main className="auth-page">
-      <Link to="/" className="auth-brand">
-        <span>
-          <Zap size={22} fill="currentColor" />
-        </span>
-        UniWork
-      </Link>
-
-      <section className="auth-card">
-        <div className="auth-symbol">
-          <Lock size={23} />
-        </div>
-
-        <div className="eyebrow auth-eyebrow">
-          YANA KO'RISHGANIMIZDAN XURSANDMIZ
-        </div>
-
-        <h1>Tizimga kirish</h1>
-        <p className="auth-subtitle">
-          Hisobingizga kiring va imkoniyatlarni kashf eting.
+    <AuthShell
+      title="Tizimga kirish"
+      subtitle="Hisobingizga kiring va topshiriqlarni davom ettiring."
+      footer={<>Hisobingiz yo'qmi? <Link to={registerLink}>Ro'yxatdan o'ting</Link></>}
+    >
+      {registeredEmail && (
+        <p className="notice notice-success" role="status">
+          Hisob yaratildi. Endi parolingiz bilan kiring.
         </p>
+      )}
 
-        <div className="role-switch">
-          <button
-            type="button"
-            className={role === "student" ? "selected" : ""}
-            onClick={() => setRole("student")}
-          >
-            <GraduationCap size={17} />
-            Talaba
-          </button>
+      <RoleSwitch value={role} onChange={setRole} />
 
-          <button
-            type="button"
-            className={role === "company" ? "selected" : ""}
-            onClick={() => setRole("company")}
-          >
-            <Building2 size={17} />
-            Kompaniya
-          </button>
-        </div>
+      <form onSubmit={handleSubmit} className="auth-form">
+        <Input
+          id="login-email"
+          label="Email manzili"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="email@example.com"
+          required
+        />
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <label>Email manzili</label>
-
-          <div className="auth-input">
-            <Mail size={17} />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@example.com"
-              required
-            />
-          </div>
-
-          <label>Parol</label>
-
-          <div className="auth-input">
-            <Lock size={17} />
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Parolingiz"
-              required
-            />
-
-            <button
-              type="button"
+        <Input
+          id="login-password"
+          label="Parol"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Parolingiz"
+          required
+          trailing={
+            <Button
+              variant="ghost"
+              iconOnly
               onClick={() => setShowPassword(!showPassword)}
-              aria-label="Parolni ko'rsatish"
+              aria-label={showPassword ? "Parolni yashirish" : "Parolni ko'rsatish"}
+              aria-pressed={showPassword}
+              aria-controls="login-password"
             >
-              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
-          </div>
+              {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+            </Button>
+          }
+        />
 
-          {error && <p className="auth-error">{error}</p>}
+        {error && <p className="notice notice-error" role="alert">{error}</p>}
 
-          <button
-            className="auth-submit"
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? "Kirilmoqda..." : "Kirish"}
-            {!loading && <ArrowRight size={17} />}
-          </button>
-        </form>
-
-        <p className="auth-switch-text">
-          Hisobingiz yo'qmi? <Link to="/register">Ro'yxatdan o'ting</Link>
-        </p>
-
-        <Link to="/" className="auth-back">
-          ← Bosh sahifaga qaytish
-        </Link>
-      </section>
-
-      <p className="auth-footnote">
-        © 2026 UniWork · Talabalar uchun yangi imkoniyatlar
-      </p>
-    </main>
+        <Button type="submit" variant="primary" block disabled={loading}>
+          {loading ? "Kirilmoqda..." : "Kirish"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
