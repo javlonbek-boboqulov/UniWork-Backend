@@ -1,13 +1,15 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
+from app.models.application import ApplicationStatus, TaskApplication
 from app.models.task import Task, TaskStatus
 from app.models.user import User, UserRole
 from app.schemas.task import (
+    CompanyTaskPublic,
     TaskCreate,
     TaskPublic,
     TaskUpdate,
@@ -58,7 +60,7 @@ def list_tasks(
         query.offset(offset).limit(limit)
     ).unique().all()
 
-@router.get("/mine", response_model=list[TaskPublic])
+@router.get("/mine", response_model=list[CompanyTaskPublic])
 def my_company_tasks(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -75,8 +77,31 @@ def my_company_tasks(
         .where(Task.company_id == current_user.id)
         .order_by(Task.created_at.desc())
     )
+    tasks = db.scalars(query).unique().all()
 
-    return db.scalars(query).all()
+    # One grouped query for every task's counts, not one per task.
+    counts = {
+        task_id: (total, pending or 0)
+        for task_id, total, pending in db.execute(
+            select(
+                TaskApplication.task_id,
+                func.count(TaskApplication.id),
+                func.sum(case((TaskApplication.status == ApplicationStatus.pending, 1), else_=0)),
+            )
+            .where(TaskApplication.task_id.in_([task.id for task in tasks]))
+            .group_by(TaskApplication.task_id)
+        )
+    } if tasks else {}
+
+    return [
+        CompanyTaskPublic.model_validate(task).model_copy(
+            update={
+                "applications_count": counts.get(task.id, (0, 0))[0],
+                "pending_applications": int(counts.get(task.id, (0, 0))[1]),
+            }
+        )
+        for task in tasks
+    ]
 @router.post("/", response_model=TaskPublic, status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreate,
