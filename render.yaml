@@ -1,0 +1,62 @@
+# Render Blueprint: the UniWork API and its React frontend, both on free plans.
+# The database is NOT here: it lives on Neon (free PostgreSQL that does not
+# expire). Its URL is entered by hand in the Render dashboard (sync: false),
+# so no secret is ever committed to this repository.
+services:
+  - type: web
+    name: uniwork-api
+    runtime: python
+    plan: free
+    rootDir: UniWork_Backend
+    buildCommand: pip install -r requirements.txt
+    # Migrations run on every start, before the server accepts requests.
+    # Alembic is idempotent: an up-to-date database is left untouched.
+    # --forwarded-allow-ips='*' is safe here only because the service is
+    # reachable solely through Render's proxy, which puts the real client IP
+    # first in X-Forwarded-For. The login rate limit needs that real IP;
+    # without it every visitor would share the proxy's IP and one limit.
+    startCommand: >-
+      alembic upgrade head &&
+      uvicorn app.main:app --host 0.0.0.0 --port $PORT
+      --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: production
+      # Render generates a random 256-bit value once; it never leaves Render.
+      - key: SECRET_KEY
+        generateValue: true
+      # Neon connection string, pasted in the dashboard.
+      - key: DATABASE_URL
+        sync: false
+      # The frontend's address, e.g. https://uniwork-web.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: uniwork-web
+    runtime: static
+    rootDir: UniWork_Backend/frontend
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    # React Router handles /tasks, /dashboard and the rest in the browser:
+    # every path that is not a file serves index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      # The API address, e.g. https://uniwork-api.onrender.com/api/v1
+      # (read at build time by Vite).
+      - key: VITE_API_URL
+        sync: false
+      - key: NODE_VERSION
+        value: "24"
