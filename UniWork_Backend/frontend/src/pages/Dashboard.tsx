@@ -6,6 +6,7 @@ import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { ButtonLink, EmptyState, Loader, Tag } from "../components/ui";
 import { ApiError, api, errorMessage } from "../services/api";
+import { DONE_WORK_LABEL, DONE_WORK_NOTE } from "../services/application";
 import { countByStatus, dashboardMatches, ledgerRows, ledgerTotals, nextStep, profileChecklist } from "../services/cabinet";
 import { useCurrentUser } from "../services/currentUser";
 import { categoryLabel, daysLabel, formatPrice } from "../services/labels";
@@ -132,10 +133,10 @@ export default function Dashboard() {
 
         <aside className="cabinet-side">
           <section className="sheet side-card side-card-raised" aria-labelledby="money-title">
-            <h2 id="money-title">Daromad</h2>
+            <h2 id="money-title">{DONE_WORK_LABEL}</h2>
             <p className="side-number">{formatPrice(totals.completed)}</p>
             <p className="muted side-note">
-              Bajarilgan ishlar qiymati. Jarayonda: {formatPrice(totals.inProgress)}
+              {DONE_WORK_NOTE} Jarayonda: {formatPrice(totals.inProgress)}
             </p>
             <Link to="/earnings" className="text-link">Daromad daftari</Link>
           </section>

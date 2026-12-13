@@ -6,7 +6,7 @@ import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { ButtonLink, EmptyState, Loader, Tag, type TagTone } from "../components/ui";
 import { api, errorMessage } from "../services/api";
-import { PAYMENT_DIRECT } from "../services/application";
+import { DONE_WORK_LABEL, DONE_WORK_NOTE, PAYMENT_DIRECT } from "../services/application";
 import { type LedgerState, ledgerRows, ledgerTotals } from "../services/cabinet";
 import { formatDate, formatPrice } from "../services/labels";
 import type { StudentApplication } from "../services/tasks";
@@ -35,7 +35,10 @@ export default function Earnings() {
 
   return (
     <>
-      <PageBand title="Daromad daftari" sub="Qabul qilingan ishlaringiz va ularning byudjeti bitta ro'yxatda." />
+      <PageBand
+        title="Daromad daftari"
+        sub={`Qabul qilingan ishlaringiz bitta ro'yxatda. ${DONE_WORK_NOTE}`}
+      />
 
       <div className="page-width page-body cabinet-stack">
         {loading ? (
@@ -46,10 +49,10 @@ export default function Earnings() {
           <>
             <StatStrip
               raised
-              label="Daromad jamlanmasi"
+              label="Ishlar summasi"
               items={[
-                { label: "Bajarilgan ishlar", value: formatPrice(totals.completed) },
-                { label: "Jarayondagi ishlar", value: formatPrice(totals.inProgress), tone: "amber" },
+                { label: DONE_WORK_LABEL, value: formatPrice(totals.completed) },
+                { label: "Jarayondagi ishlar summasi", value: formatPrice(totals.inProgress), tone: "amber" },
                 { label: "Faol topshiriqlar", value: totals.activeCount },
               ]}
             />

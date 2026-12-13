@@ -130,3 +130,10 @@ export function composeCoverLetter({ matchedSkills: skills = [], start, days, ph
 /** How a task is paid; the same words as the note on the earnings page. */
 export const PAYMENT_DIRECT = "To'lov kompaniya bilan to'g'ridan-to'g'ri kelishiladi.";
 export const PAYMENT_NOTE = `${PAYMENT_DIRECT} UniWork onlayn to'lov qilmaydi.`;
+
+/**
+ * What the "earnings" sums are: budgets of completed tasks, not money that
+ * reached the student (UniWork does not pay out).
+ */
+export const DONE_WORK_LABEL = "Bajarilgan ishlar summasi";
+export const DONE_WORK_NOTE = "Bu bajarilgan topshiriqlar byudjeti, to'langan pul emas.";
