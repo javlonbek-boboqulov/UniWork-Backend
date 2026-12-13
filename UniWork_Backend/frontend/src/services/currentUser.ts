@@ -13,6 +13,8 @@ export type CurrentUser = {
   is_verified?: boolean;
   /** Companies only: "pending", "approved" or "rejected". */
   company_status?: string | null;
+  /** An admin issued a temporary password: the user must replace it first. */
+  must_change_password?: boolean;
   created_at?: string;
 };
 

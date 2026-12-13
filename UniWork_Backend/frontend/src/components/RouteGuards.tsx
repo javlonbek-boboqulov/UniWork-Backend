@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import DashboardLayout from "./DashboardLayout";
 import { Button, EmptyState, Loader } from "./ui";
@@ -11,6 +11,7 @@ import {
   setStoredUser,
 } from "../services/api";
 import { type CurrentUser, CurrentUserContext, useCurrentUser } from "../services/currentUser";
+import { forcedPasswordPath } from "../services/passwordReset";
 import { type Role, homePathFor } from "../services/roles";
 
 /**
@@ -19,6 +20,7 @@ import { type Role, homePathFor } from "../services/roles";
  */
 export function ProtectedLayout() {
   const token = getToken();
+  const { pathname } = useLocation();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [error, setError] = useState("");
 
@@ -68,6 +70,13 @@ export function ProtectedLayout() {
         <Loader />
       </div>
     );
+  }
+
+  // A temporary password from an admin must be replaced before anything
+  // else (the API also refuses every other route until then).
+  const forced = forcedPasswordPath(user.must_change_password, pathname);
+  if (forced) {
+    return <Navigate to={forced} replace />;
   }
 
   return (

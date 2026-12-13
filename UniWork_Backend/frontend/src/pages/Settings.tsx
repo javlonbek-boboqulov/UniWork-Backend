@@ -4,12 +4,15 @@ import { Eye, EyeOff, KeyRound } from "lucide-react";
 
 import PageBand from "../components/PageBand";
 import { Button, Input } from "../components/ui";
-import { api, errorMessageWithRetry, setSession } from "../services/api";
+import { api, errorMessageWithRetry, setSession, setStoredUser } from "../services/api";
+import { useCurrentUser } from "../services/currentUser";
 import { MAX_PASSWORD, MIN_PASSWORD, passwordFormError } from "../services/passwords";
 
 type TokenResponse = { access_token: string; token_type: string };
 
 export default function Settings() {
+  const { user, setUser } = useCurrentUser();
+  const temporary = Boolean(user.must_change_password);
   const [showPassword, setShowPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -38,6 +41,12 @@ export default function Settings() {
       // The change revokes every older token, including the one this page
       // used, so the new token from the response must replace it.
       setSession(data.access_token);
+      if (temporary) {
+        // The API cleared the flag; unlock the rest of the app.
+        const updated = { ...user, must_change_password: false };
+        setUser(updated);
+        setStoredUser(updated);
+      }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -67,6 +76,14 @@ export default function Settings() {
     <>
       <PageBand title="Sozlamalar" sub="Hisob xavfsizligi. Ism, email va ko'nikmalar Profil sahifasida." />
 
+      {temporary && (
+        <div className="page-width forced-password">
+          <p className="notice company-status-notice company-status-pending" role="alert">
+            <strong>Vaqtinchalik parol.</strong> Admin sizga vaqtinchalik parol berdi. Davom etish uchun o'zingiz biladigan yangi parol o'rnating.
+          </p>
+        </div>
+      )}
+
       <div className="page-width page-body cabinet-grid">
         <form className="sheet profile-form cabinet-main" onSubmit={changePassword}>
           <h2 className="form-title">
@@ -75,7 +92,7 @@ export default function Settings() {
 
           <Input
             id="current-password"
-            label="Joriy parol"
+            label={temporary ? "Vaqtinchalik parol" : "Joriy parol"}
             type={type}
             autoComplete="current-password"
             value={currentPassword}

@@ -859,3 +859,62 @@ select.input {
   color: var(--ink-soft);
   font-size: var(--fs-14);
 }
+
+/* ---------- Admin: temporary password (components/AdminPasswordReset) ---------- */
+.forced-password {
+  margin-top: 24px;
+}
+
+.admin-reset {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+
+.admin-reset-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.admin-reset-search > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.admin-reset-issued {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 2px solid var(--amber);
+  border-radius: var(--radius-control);
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+
+.admin-reset-issued p {
+  margin: 0;
+}
+
+.admin-reset-password {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-reset-password code {
+  padding: 8px 12px;
+  border: 1.5px dashed var(--ink);
+  border-radius: var(--radius-control-sm);
+  background: var(--surface);
+  font-size: var(--fs-18);
+  letter-spacing: .04em;
+  overflow-wrap: anywhere;
+}
+
+.admin-reset-results h3 {
+  margin: 0;
+  font-size: var(--fs-16);
+}
