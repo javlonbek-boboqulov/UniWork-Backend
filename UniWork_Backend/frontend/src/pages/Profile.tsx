@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Check, Circle, Save } from "lucide-react";
 
 import PageBand from "../components/PageBand";
-import { Button, ChoiceChips, Input, SkillPicker, TextArea } from "../components/ui";
+import { Button, ButtonLink, ChoiceChips, Input, SkillPicker, TextArea } from "../components/ui";
 import { api, errorMessageWithRetry, setStoredUser } from "../services/api";
 import { profileChecklist } from "../services/cabinet";
+import { safeNextPath } from "../services/redirect";
 import { type CurrentUser, useCurrentUser } from "../services/currentUser";
 import { CATEGORY_LABELS, formatDate, roleLabel } from "../services/labels";
 import {
@@ -35,6 +36,9 @@ function normalizeEmail(value: string): string {
 export default function Profile() {
   // ProtectedLayout has already loaded GET /users/me; start from that user.
   const { user, setUser } = useCurrentUser();
+  // Set by "Profilni to'ldirish" on a task, so the student can go back to it.
+  const [searchParams] = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
   const isStudent = user.role === "student";
   const isCompany = user.role === "company";
 
@@ -237,6 +241,9 @@ export default function Profile() {
               <Save size={18} aria-hidden="true" />
               {saving ? "Saqlanmoqda..." : "Saqlash"}
             </Button>
+            {success && next && (
+              <ButtonLink to={next} variant="secondary">Topshiriqqa qaytish</ButtonLink>
+            )}
           </div>
         </form>
 

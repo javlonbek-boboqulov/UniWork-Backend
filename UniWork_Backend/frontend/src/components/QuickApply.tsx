@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { RotateCcw, Send } from "lucide-react";
 
 import { Button, ChoiceChips, TextArea } from "./ui";
@@ -38,6 +38,8 @@ const COVER_LETTER_MAX = 5000;
  */
 export default function QuickApply({ task, idPrefix, onApplied, onConflict }: QuickApplyProps) {
   const { user } = useCurrentUser();
+  const location = useLocation();
+  const profileLink = `/profile?next=${encodeURIComponent(location.pathname + location.search)}`;
   const profileSkills = splitSkills(user.skills);
   const profileIncomplete = profileSkills.length === 0 || !user.bio?.trim();
 
@@ -80,7 +82,7 @@ export default function QuickApply({ task, idPrefix, onApplied, onConflict }: Qu
       {profileIncomplete && (
         <p className="quick-apply-note">
           Profilingiz chala: {profileSkills.length === 0 ? "ko'nikmalar" : "bio"} yo'q.{" "}
-          <Link to="/profile">Profilni to'ldirish</Link>
+          <Link to={profileLink}>Profilni to'ldirish</Link>
         </p>
       )}
 
