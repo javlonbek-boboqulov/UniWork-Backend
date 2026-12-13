@@ -24,6 +24,13 @@ class PasswordChangeRequest(BaseModel):
     new_password: PasswordStr
 
 
+class TemporaryPasswordResponse(BaseModel):
+    """Shown to the admin once; never stored or logged anywhere in clear."""
+    user_id: int
+    email: EmailStr
+    temporary_password: str
+
+
 class UserUpdateRequest(BaseModel):
     full_name: str | None = Field(
         default=None,
@@ -76,6 +83,7 @@ class UserPublic(BaseModel):
     study_year: int | None = None
     is_verified: bool
     company_status: str | None = None
+    must_change_password: bool = False
     created_at: datetime
 
 
