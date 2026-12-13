@@ -3,9 +3,12 @@ from fastapi import HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.company_registry import CompanyRegistryEntry
 from app.models.company_verification import CompanyVerification
 from app.models.user import User
 from app.schemas.company import CompanyVerificationPublic
+from app.schemas.registry import AdminCompanyVerification, RegistryCheckPublic, RegistryEntryPublic
+from app.services.registry import compare
 from app.services.storage import DocumentStorage, StorageNotConfigured, get_storage
 
 NOT_SUBMITTED = "Tasdiqlash arizasi hali yuborilmagan."
@@ -25,6 +28,22 @@ def document_storage() -> DocumentStorage:
 def verification_public(verification: CompanyVerification, company: User) -> CompanyVerificationPublic:
     return CompanyVerificationPublic.model_validate(verification).model_copy(
         update={"status": company.company_status}
+    )
+
+
+def admin_verification_public(
+    db: Session, verification: CompanyVerification, company: User
+) -> AdminCompanyVerification:
+    """The company's papers plus how they compare with the register."""
+    entry = db.scalar(select(CompanyRegistryEntry).where(CompanyRegistryEntry.stir == verification.stir))
+    check = compare(verification, entry)
+    return AdminCompanyVerification(
+        **verification_public(verification, company).model_dump(),
+        registry_check=RegistryCheckPublic(
+            overall=check.overall,
+            fields=check.fields,
+            entry=RegistryEntryPublic.model_validate(entry) if entry else None,
+        ),
     )
 
 
