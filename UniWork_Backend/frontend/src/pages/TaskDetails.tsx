@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
@@ -6,6 +6,7 @@ import ApplicationState from "../components/ApplicationState";
 import QuickApply from "../components/QuickApply";
 import { ButtonLink, EmptyState, Loader, Tag } from "../components/ui";
 import { api, errorMessage } from "../services/api";
+import { revealAndFocus } from "../services/reveal";
 import { useCurrentUser } from "../services/currentUser";
 import {
   categoryLabel,
@@ -54,7 +55,18 @@ export default function TaskDetails() {
     loadTask();
   }, [taskId]);
 
+  const applySection = useRef<HTMLElement>(null);
+  const reveal = useRef(false);
+
+  // The panel is replaced by the stamp: focus the section that holds it.
+  useEffect(() => {
+    if (!reveal.current || !application) return;
+    reveal.current = false;
+    revealAndFocus(applySection.current);
+  }, [application]);
+
   function applied(created: MyApplication) {
+    reveal.current = true;
     setFormError("");
     // The panel is replaced by the stamp: a second submit cannot happen.
     mine.remember(created);
@@ -149,7 +161,7 @@ export default function TaskDetails() {
 
         <aside className="task-detail-side" id="ariza">
           {isStudent && (
-            <section className="sheet task-apply">
+            <section className="sheet task-apply" ref={applySection} tabIndex={-1} aria-labelledby="apply-title">
               <h2 id="apply-title">Ariza</h2>
 
               {!mine.loaded ? (
