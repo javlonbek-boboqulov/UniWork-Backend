@@ -2,8 +2,10 @@
  * Motion. The one signature movement is the stamp: when a state changes
  * (application sent, accepted, rejected, task done) a .stamp element is
  * added to the DOM and plays once. Besides that: the landing sheets drop
- * onto the desk once, cards lift on hover, buttons press on :active.
- * Nothing else moves (no fades, glows or orbits).
+ * onto the desk once, cards lift on hover, buttons press on :active, and
+ * the apply panel on /tasks unfolds downward from the card as one sheet
+ * (its chips do not move on their own). Nothing else moves (no fades, glows
+ * or orbits).
  */
 @keyframes stampIn {
   0% { opacity: 0; transform: scale(2.2) rotate(-18deg); }
@@ -40,6 +42,18 @@
 .btn:active:not(:disabled) {
   transform: translate(3px, 3px);
   box-shadow: none;
+}
+
+@keyframes panelUnfold {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .task-card-apply {
+    /* No fill: once open, nothing clips the focus rings at the panel edge. */
+    animation: panelUnfold 200ms ease-out;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
