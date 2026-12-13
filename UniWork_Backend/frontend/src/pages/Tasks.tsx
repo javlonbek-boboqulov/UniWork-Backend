@@ -31,6 +31,8 @@ type Mode = "all" | "matching";
  */
 const TASKS_PAGE_SIZE = 20;
 
+const TASKS_LOAD_ERROR = "Topshiriqlarni yuklab bo'lmadi. Qayta urinib ko'ring.";
+
 function openTasksText(count: number): string {
   return count >= TASKS_PAGE_SIZE
     ? `Eng yangi ${count} ta ochiq topshiriq`
@@ -76,7 +78,8 @@ export default function Tasks() {
       api
         .get<Task[] | { items?: Task[] }>("/tasks/")
         .then((data) => setTasks(Array.isArray(data) ? data : data.items || []))
-        .catch((err) => setError(errorMessage(err, "Topshiriqlarni yuklab bo'lmadi.")))
+        // One plain sentence whatever the cause; "Qayta urinish" sits under it.
+        .catch(() => setError(TASKS_LOAD_ERROR))
         .finally(() => setLoading(false)),
     []
   );
@@ -202,9 +205,12 @@ export default function Tasks() {
           <div className="page-band-inner">
             <div>
               <h1>Topshiriqlar</h1>
-              <p className="page-band-sub">
-                {loading && tasks.length === 0 ? "Yuklanmoqda..." : openTasksText(tasks.length)}
-              </p>
+              {/* No count while the list failed to load: "0 ta" would be wrong. */}
+              {!(error && mode === "all") && (
+                <p className="page-band-sub">
+                  {loading && tasks.length === 0 ? "Yuklanmoqda..." : openTasksText(tasks.length)}
+                </p>
+              )}
             </div>
             <Button
               variant="secondary"
@@ -323,7 +329,7 @@ export default function Tasks() {
           ) : error ? (
             <EmptyState
               tone="error"
-              title="Yuklab bo'lmadi"
+              title={mode === "matching" ? "Yuklab bo'lmadi" : "Ro'yxat ochilmadi"}
               action={
                 <>
                   {mode === "matching" && needsSkills && (

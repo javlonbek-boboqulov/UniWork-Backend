@@ -64,8 +64,9 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
 
 // ----------------------------------------------------------------- errors
 
+// Shown to students and companies: no developer words such as "backend".
 export const NETWORK_ERROR_MESSAGE =
-  "Server bilan bog'lanib bo'lmadi. Backend ishlayotganini tekshiring.";
+  "Server bilan bog'lanib bo'lmadi. Internet aloqasini tekshirib, qayta urinib ko'ring.";
 
 const STATUS_MESSAGES: Record<number, string> = {
   400: "So'rov noto'g'ri.",
