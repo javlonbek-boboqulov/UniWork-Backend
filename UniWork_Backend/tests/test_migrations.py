@@ -13,7 +13,10 @@ from app.core.config import settings
 from app.db.session import Base
 import app.db.base  # noqa: F401 — register all models on Base.metadata
 
-APP_TABLES = {"users", "tasks", "task_applications", "login_attempts", "company_verifications"}
+APP_TABLES = {
+    "users", "tasks", "task_applications", "login_attempts", "company_verifications",
+    "company_registry_entries",
+}
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 
 
@@ -39,7 +42,7 @@ def table_names(url: str) -> set[str]:
 
 def test_revision_chain_has_single_head_starting_at_initial():
     script = ScriptDirectory.from_config(alembic_config())
-    assert script.get_heads() == ["0007_company_verifications"]
+    assert script.get_heads() == ["0008_company_registry_entries"]
     assert script.get_bases() == ["0001_initial"]
 
 
