@@ -998,3 +998,45 @@ select.input {
   gap: 4px;
   min-height: var(--tap);
 }
+
+/* ---------- Admin: company register (components/AdminRegistry) ---------- */
+.registry-summary {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.registry-result {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.registry-result p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.registry-problems {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registry-problems li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.registry-entry {
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--rule);
+}

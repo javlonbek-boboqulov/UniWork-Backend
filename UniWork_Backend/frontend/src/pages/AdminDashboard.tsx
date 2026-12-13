@@ -3,6 +3,7 @@ import { Building2, RefreshCw } from "lucide-react";
 
 import AdminCompanyReview from "../components/AdminCompanyReview";
 import AdminPasswordReset from "../components/AdminPasswordReset";
+import AdminRegistry from "../components/AdminRegistry";
 import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { Button, EmptyState, Loader } from "../components/ui";
@@ -164,6 +165,8 @@ export default function AdminDashboard() {
             })}
           </ul>
         )}
+
+        <AdminRegistry />
 
         <AdminPasswordReset />
       </div>
