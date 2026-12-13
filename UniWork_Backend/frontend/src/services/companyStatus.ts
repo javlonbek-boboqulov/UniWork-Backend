@@ -12,10 +12,10 @@ export type PostingBlock = {
 };
 
 export const COMPANY_PENDING_MESSAGE =
-  "Kompaniyangiz admin tomonidan tekshirilmoqda. Tasdiqlangach topshiriq joylay olasiz.";
+  "Kompaniyangiz hali tasdiqlanmagan. Tasdiqlash arizasini yuboring: admin tekshirgach topshiriq joylay olasiz.";
 export const COMPANY_REJECTED_MESSAGE =
-  "Kompaniyangiz admin tomonidan tasdiqlanmadi, shuning uchun topshiriq joylay olmaysiz. " +
-  "Ma'lumotlarni aniqlashtirish uchun UniWork administratoriga murojaat qiling.";
+  "Tasdiqlash arizangiz rad etildi, shuning uchun topshiriq joylay olmaysiz. " +
+  "Sababini \"Kompaniyani tasdiqlash\" sahifasida ko'rib, tuzatib qayta yuboring.";
 
 /** Id of the notice that explains the block; disabled buttons point to it. */
 export const POSTING_BLOCK_ID = "company-status-notice";

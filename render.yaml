@@ -35,6 +35,21 @@ services:
       # The frontend's address, e.g. https://uniwork-web.onrender.com
       - key: CORS_ORIGINS
         sync: false
+      # Company documents go to Neon Object Storage (S3-compatible). Until
+      # the S3_* values are set, document uploads answer 503 and the rest
+      # of the site works as before. Never commit these values.
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
 
   - type: web
     name: uniwork-web

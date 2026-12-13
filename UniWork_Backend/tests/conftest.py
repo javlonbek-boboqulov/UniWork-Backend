@@ -24,6 +24,8 @@ os.environ["APP_ENV"] = "test"
 os.environ["DATABASE_URL"] = POSTGRES_URL or "sqlite:///./uniwork_test.db"
 os.environ["SECRET_KEY"] = "test-only-secret-key-not-for-production"
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "10"
+# Uploaded documents stay in memory during tests.
+os.environ["STORAGE_BACKEND"] = "memory"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

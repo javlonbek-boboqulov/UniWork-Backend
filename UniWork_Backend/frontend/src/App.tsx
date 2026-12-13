@@ -25,6 +25,7 @@ const Applications = lazy(() => import("./pages/Applications"));
 const Earnings = lazy(() => import("./pages/Earnings"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
+const CompanyVerification = lazy(() => import("./pages/CompanyVerification"));
 
 import LiveAnnouncer from "./components/LiveAnnouncer";
 import PageLoader from "./components/PageLoader";
@@ -119,6 +120,7 @@ export default function App() {
           {/* Company sahifalari */}
           <Route element={<RequireRole roles={["company"]} />}>
             <Route path="/company/dashboard" element={<CompanyDashboard />} />
+            <Route path="/company/verification" element={<CompanyVerification />} />
             <Route path="/company/tasks/new" element={<CreateTask />} />
             <Route
               path="/company/tasks/:taskId/edit"

@@ -11,6 +11,7 @@ import {
   setStoredUser,
 } from "../services/api";
 import { type CurrentUser, CurrentUserContext, useCurrentUser } from "../services/currentUser";
+import { companyGatePath } from "../services/companyVerification";
 import { forcedPasswordPath } from "../services/passwordReset";
 import { type Role, homePathFor } from "../services/roles";
 
@@ -74,7 +75,8 @@ export function ProtectedLayout() {
 
   // A temporary password from an admin must be replaced before anything
   // else (the API also refuses every other route until then).
-  const forced = forcedPasswordPath(user.must_change_password, pathname);
+  // Then an unapproved company stays on its verification form.
+  const forced = forcedPasswordPath(user.must_change_password, pathname) ?? companyGatePath(user, pathname);
   if (forced) {
     return <Navigate to={forced} replace />;
   }

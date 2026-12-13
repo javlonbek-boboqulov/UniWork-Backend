@@ -62,6 +62,16 @@ class Settings(BaseSettings):
     # stops brute force from one place; the per-email limit (higher) stops it
     # across many IPs without letting one stranger lock the owner out; the
     # per-IP limit stops password spraying over many accounts.
+    # Uploaded company documents (app/services/storage.py): "s3" in
+    # production, "local" (a folder) for development, "memory" for tests.
+    storage_backend: Literal["local", "memory", "s3"] = "local"
+    local_storage_dir: str = "./uploads"
+    s3_endpoint_url: str = ""
+    s3_region: str = ""
+    s3_bucket: str = ""
+    s3_access_key_id: SecretStr = SecretStr("")
+    s3_secret_access_key: SecretStr = SecretStr("")
+
     login_window_seconds: int = 900
     login_max_failures_per_email_ip: int = 5
     login_max_failures_per_email: int = 20
@@ -91,6 +101,16 @@ class Settings(BaseSettings):
             raise ValueError(f"Refusing to start with APP_ENV=production. {message}")
         warnings.warn(f"{message} This is only allowed outside production.", UserWarning, stacklevel=2)
         return self
+
+    @property
+    def s3_configured(self) -> bool:
+        return all((
+            self.s3_endpoint_url,
+            self.s3_region,
+            self.s3_bucket,
+            self.s3_access_key_id.get_secret_value(),
+            self.s3_secret_access_key.get_secret_value(),
+        ))
 
     @property
     def cors_origin_list(self) -> list[str]:
