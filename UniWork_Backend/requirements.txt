@@ -5,6 +5,8 @@ alembic>=1.13,<2.0
 PyMySQL>=1.1,<2.0
 # PostgreSQL driver for the hosted database (Neon); MySQL stays supported.
 psycopg[binary]>=3.2,<4.0
+# S3-compatible object storage for company documents (Neon Object Storage).
+boto3>=1.36,<2.0
 pydantic>=2.8,<3.0
 pydantic-settings>=2.4,<3.0
 email-validator>=2.2,<3.0

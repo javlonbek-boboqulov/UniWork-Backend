@@ -6,6 +6,7 @@ still waiting for approval (or was rejected) before it fills in a task.
 from uuid import uuid4
 
 from tests.api_helpers import PASSWORD, register
+from tests.test_company_verification import PDF_BYTES, VALID_FORM
 
 ME = "/api/v1/users/me"
 
@@ -28,14 +29,22 @@ def test_new_company_sees_pending_then_the_admin_decision(client):
 
     assert client.get(ME, headers=company).json()["company_status"] == "pending"
 
-    for status in ("rejected", "approved"):
-        response = client.patch(
-            f"/api/v1/users/admin/companies/{company_id}/status",
+    # The admin decides only after the company has sent its papers.
+    submit = client.post(
+        "/api/v1/companies/me/verification",
+        headers=company,
+        data=VALID_FORM,
+        files={"document": ("guvohnoma.pdf", PDF_BYTES, "application/pdf")},
+    )
+    assert submit.status_code == 200, submit.text
+    for decision, reason in (("rejected", "Guvohnoma o'qib bo'lmaydi."), ("approved", None)):
+        response = client.post(
+            f"/api/v1/users/admin/companies/{company_id}/review",
             headers=admin,
-            params={"new_status": status},
+            json={"decision": decision, "reason": reason},
         )
         assert response.status_code == 200, response.text
-        assert client.get(ME, headers=company).json()["company_status"] == status
+        assert client.get(ME, headers=company).json()["company_status"] == decision
 
 
 def test_student_has_no_company_status(client):

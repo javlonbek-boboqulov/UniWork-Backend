@@ -1,5 +1,6 @@
 
 import secrets
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
@@ -13,8 +14,18 @@ from app.api.deps import (
     verify_current_password,
 )
 from app.services.login_throttle import Clock, get_clock
+from app.api.company_verification import (
+    NOT_SUBMITTED,
+    document_response,
+    document_storage,
+    find_verification,
+    verification_public,
+)
 from app.db.session import get_db
-from app.models.user import User, UserRole, CompanyStatus
+from app.models.company_verification import CompanyVerification
+from app.models.user import User, UserRole
+from app.schemas.company import AdminCompanyRow, CompanyReviewRequest, CompanyVerificationPublic
+from app.services.storage import DocumentStorage
 from app.core.security import create_access_token, hash_password, verify_password
 from app.schemas.auth import (
     PasswordChangeRequest,
@@ -157,51 +168,90 @@ def change_my_password(
     )
 
 
-# Faqat admin kompaniyalar ro'yxatini ko'ra oladi.
-@router.get(
-    "/admin/companies",
-    response_model=list[UserPublic],
-)
+# ---------- Admin: company verification ----------
+#
+# A company sends its papers (app/api/routes/companies.py). The admin reads
+# them, checks the STIR in the official register, then approves or rejects
+# with a reason the company sees.
+
+@router.get("/admin/companies", response_model=list[AdminCompanyRow])
 def list_companies(
     db: Session = Depends(get_db),
     admin: User = Depends(require_role("admin")),
 ):
-    return db.scalars(
-        select(User)
+    rows = db.execute(
+        select(User, CompanyVerification.submitted_at)
+        .outerjoin(CompanyVerification, CompanyVerification.company_id == User.id)
         .where(User.role == UserRole.company)
         .order_by(User.created_at.desc())
     ).all()
+    return [
+        AdminCompanyRow.model_validate(user).model_copy(update={"verification_submitted_at": submitted_at})
+        for user, submitted_at in rows
+    ]
 
 
-# Admin kompaniyani tasdiqlaydi yoki rad etadi.
-@router.patch(
-    "/admin/companies/{company_id}/status",
-    response_model=UserPublic,
-)
-def update_company_status(
+def _company_or_404(db: Session, company_id: int) -> User:
+    company = db.scalar(select(User).where(User.id == company_id, User.role == UserRole.company))
+    if not company:
+        raise HTTPException(status_code=404, detail="Kompaniya topilmadi.")
+    return company
+
+
+@router.get("/admin/companies/{company_id}/verification", response_model=CompanyVerificationPublic)
+def company_verification(
     company_id: int,
-    new_status: CompanyStatus,
     db: Session = Depends(get_db),
     admin: User = Depends(require_role("admin")),
 ):
-    company = db.scalar(
-        select(User).where(
-            User.id == company_id,
-            User.role == UserRole.company,
-        )
-    )
+    company = _company_or_404(db, company_id)
+    verification = find_verification(db, company.id)
+    if not verification:
+        raise HTTPException(status_code=404, detail=NOT_SUBMITTED)
+    return verification_public(verification, company)
 
-    if not company:
+
+@router.get("/admin/companies/{company_id}/verification/document")
+def company_verification_document(
+    company_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+    storage: DocumentStorage = Depends(document_storage),
+):
+    company = _company_or_404(db, company_id)
+    verification = find_verification(db, company.id)
+    if not verification:
+        raise HTTPException(status_code=404, detail=NOT_SUBMITTED)
+    return document_response(verification, storage)
+
+
+MIN_REJECTION_REASON = 10
+
+
+@router.post("/admin/companies/{company_id}/review", response_model=UserPublic)
+def review_company(
+    company_id: int,
+    payload: CompanyReviewRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+):
+    company = _company_or_404(db, company_id)
+    verification = find_verification(db, company.id)
+    if not verification:
+        # Nothing to check yet: approving blind is what this replaces.
+        raise HTTPException(status_code=409, detail="Kompaniya hali tasdiqlash arizasini yubormagan.")
+    if payload.decision == "rejected" and len(payload.reason or "") < MIN_REJECTION_REASON:
         raise HTTPException(
-            status_code=404,
-            detail="Kompaniya topilmadi.",
+            status_code=422,
+            detail=f"Rad etish sababini yozing (kamida {MIN_REJECTION_REASON} ta belgi): kompaniya uni ko'radi.",
         )
 
-    company.company_status = new_status.value
-
+    company.company_status = payload.decision
+    verification.reviewed_at = datetime.now(timezone.utc)
+    verification.reviewed_by_id = admin.id
+    verification.rejection_reason = payload.reason if payload.decision == "rejected" else None
     db.commit()
     db.refresh(company)
-
     return company
 
 

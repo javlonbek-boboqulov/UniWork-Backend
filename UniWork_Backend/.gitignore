@@ -38,3 +38,5 @@ __pycache__/
 # Frontend
 node_modules/
 dist/
+# Company documents saved by the local storage backend (development only).
+uploads/
