@@ -11,6 +11,8 @@ export type CurrentUser = {
   /** 1-4: bachelor's year, 5-6: master's. */
   study_year?: number | null;
   is_verified?: boolean;
+  /** Companies only: "pending", "approved" or "rejected". */
+  company_status?: string | null;
   created_at?: string;
 };
 

@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, FileText, House, LogOut, Plus, Settings, UserRound } from "lucide-react";
 
 import { clearSession } from "../services/api";
+import { companyPostingBlock } from "../services/companyStatus";
 import { useCurrentUser } from "../services/currentUser";
 import { roleLabel } from "../services/labels";
 import { homePathFor } from "../services/roles";
@@ -45,6 +46,7 @@ export default function DashboardLayout() {
 
   const role = user.role in NAV ? user.role : "student";
   const isStudent = role === "student";
+  const postingBlock = companyPostingBlock(user);
   const name = user.full_name || user.email || "Foydalanuvchi";
 
   function logout() {
@@ -66,7 +68,18 @@ export default function DashboardLayout() {
                 {item.label}
               </NavLink>
             ))}
-            {role === "company" && (
+            {role === "company" && postingBlock && (
+              <button
+                type="button"
+                className={buttonClassName({ variant: "accent", size: "sm" }, "app-nav-cta")}
+                disabled
+                title={postingBlock.message}
+              >
+                <Plus size={18} aria-hidden="true" />
+                Yangi topshiriq
+              </button>
+            )}
+            {role === "company" && !postingBlock && (
               <NavLink
                 to="/company/tasks/new"
                 className={buttonClassName({ variant: "accent", size: "sm" }, "app-nav-cta")}
