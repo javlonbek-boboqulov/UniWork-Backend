@@ -20,6 +20,20 @@ GENERATE_KEY_HINT = (
 )
 
 
+def normalize_database_url(url: str) -> str:
+    """Point plain PostgreSQL URLs at the psycopg (v3) driver.
+
+    Hosts such as Neon and Render hand out URLs like "postgresql://..." or the
+    older "postgres://...". SQLAlchemy reads both as the psycopg2 driver,
+    which is not installed, so they are rewritten to "postgresql+psycopg://".
+    URLs that already name a driver (and MySQL/SQLite URLs) are left as they are.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def secret_key_problems(secret_key: str) -> list[str]:
     """Describe why a key is unsafe. Never includes the key itself."""
     key = secret_key.strip()
@@ -61,6 +75,11 @@ class Settings(BaseSettings):
         # Keep raw input (which includes SECRET_KEY) out of validation errors.
         hide_input_in_errors=True,
     )
+
+    @model_validator(mode="after")
+    def use_psycopg_for_postgres(self) -> "Settings":
+        self.database_url = normalize_database_url(self.database_url)
+        return self
 
     @model_validator(mode="after")
     def check_secret_key(self) -> "Settings":

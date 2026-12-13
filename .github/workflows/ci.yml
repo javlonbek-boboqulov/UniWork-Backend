@@ -136,6 +136,48 @@ jobs:
         # missing, so this step cannot pass with zero tests run.
         run: python -m pytest -m mysql -v
 
+  postgres:
+    # Production runs on PostgreSQL (Neon), so the whole suite and every
+    # migration also run on a real PostgreSQL, not only on SQLite.
+    name: tests (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        # Throwaway CI container credentials, destroyed with the job. Not
+        # secrets and not used anywhere else.
+        env:
+          POSTGRES_USER: uniwork_test_user
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: uniwork_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U uniwork_test_user -d uniwork_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      TEST_POSTGRES_URL: postgresql://uniwork_test_user:ci-test-password@127.0.0.1:5432/uniwork_test
+    defaults:
+      run:
+        working-directory: UniWork_Backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: UniWork_Backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests on PostgreSQL (MySQL tests are deselected by pytest.ini)
+        run: python -m pytest -q
+
   frontend:
     name: frontend (build)
     runs-on: ubuntu-latest
