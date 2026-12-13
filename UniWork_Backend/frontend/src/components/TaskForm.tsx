@@ -90,10 +90,8 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
         hint="AI Matching shu ro'yxat bo'yicha talabalarga tavsiya qiladi."
         value={skills}
         onChange={(next) => set("skills_required", joinSkills(next))}
-        sections={[{
-          title: `Tavsiya: ${categoryLabel(values.category)}`,
-          skills: skillsForCategory(values.category, 6),
-        }]}
+        popular={skillsForCategory(values.category)}
+        popularTitle={`Tavsiya: ${categoryLabel(values.category)}`}
         maxLength={TASK_SKILLS_MAX_LENGTH}
       />
 

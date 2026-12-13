@@ -5,12 +5,16 @@ import {
   ALL_SKILLS,
   MAX_SKILLS,
   SKILL_CATALOG,
+  SKILL_CATEGORIES,
   addSkill,
   canonicalSkill,
   joinSkills,
   normalizeSkills,
   skillKey,
   skillsForCategory,
+  POPULAR_SKILLS_LIMIT,
+  popularAcrossCategories,
+  popularToShow,
   suggestSkills,
 } from "./skills";
 
@@ -123,5 +127,31 @@ describe("skillsForCategory", () => {
   it("falls back to 'other' for unknown or empty categories", () => {
     expect(skillsForCategory("rocketry")).toEqual([...SKILL_CATALOG.other]);
     expect(skillsForCategory(null)).toEqual([...SKILL_CATALOG.other]);
+  });
+});
+
+describe("popularAcrossCategories", () => {
+  it("takes one skill from each category in turn", () => {
+    const list = popularAcrossCategories();
+    expect(list.slice(0, 6)).toEqual(SKILL_CATEGORIES.map((category) => SKILL_CATALOG[category][0]));
+    expect(new Set(list).size).toBe(ALL_SKILLS.length);
+  });
+});
+
+describe("popularToShow", () => {
+  it("leaves out chosen skills, ignoring case, and keeps the limit", () => {
+    const popular = popularAcrossCategories();
+    const shown = popularToShow(popular, ["python", "FIGMA"]);
+    expect(shown).toHaveLength(POPULAR_SKILLS_LIMIT);
+    expect(shown).not.toContain("Python");
+    expect(shown).not.toContain("Figma");
+  });
+
+  it("fills the freed places with the next skills", () => {
+    expect(popularToShow(["A", "B", "C", "D"], ["b"], 2)).toEqual(["A", "C"]);
+  });
+
+  it("drops repeats", () => {
+    expect(popularToShow(["Go", "go", "SQL"], [])).toEqual(["Go", "SQL"]);
   });
 });

@@ -8,7 +8,7 @@ import { api, errorMessageWithRetry, setStoredUser } from "../services/api";
 import { profileChecklist } from "../services/cabinet";
 import { safeNextPath } from "../services/redirect";
 import { type CurrentUser, useCurrentUser } from "../services/currentUser";
-import { CATEGORY_LABELS, formatDate, roleLabel } from "../services/labels";
+import { formatDate, roleLabel } from "../services/labels";
 import {
   STUDY_YEAR_OPTIONS,
   UNIVERSITY_MAX_LENGTH,
@@ -17,13 +17,11 @@ import {
   bioStarters,
   studyYearLabel,
 } from "../services/profileOptions";
-import { PROFILE_SKILLS_MAX_LENGTH, SKILL_CATEGORIES, joinSkills, normalizeSkills, skillsForCategory } from "../services/skills";
+import { PROFILE_SKILLS_MAX_LENGTH, joinSkills, normalizeSkills, popularAcrossCategories } from "../services/skills";
 
 // Six popular skills of each task category, under the skill search.
-const SKILL_SECTIONS = SKILL_CATEGORIES.map((category) => ({
-  title: CATEGORY_LABELS[category],
-  skills: skillsForCategory(category, 6),
-}));
+// One skill from each category in turn, so the first dozen cover them all.
+const POPULAR_SKILLS = popularAcrossCategories();
 
 function validUniversity(text: string): string | null {
   return text.length > UNIVERSITY_MAX_LENGTH ? `Ko'pi bilan ${UNIVERSITY_MAX_LENGTH} ta belgi.` : null;
@@ -227,7 +225,7 @@ export default function Profile() {
               hint="AI Matching shu ro'yxat bo'yicha topshiriq tanlaydi."
               value={skills}
               onChange={setSkills}
-              sections={SKILL_SECTIONS}
+              popular={POPULAR_SKILLS}
               maxLength={PROFILE_SKILLS_MAX_LENGTH}
               disabled={saving}
             />

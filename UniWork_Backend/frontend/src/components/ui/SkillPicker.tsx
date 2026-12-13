@@ -6,11 +6,10 @@ import {
   PROFILE_SKILLS_MAX_LENGTH,
   type SkillLimits,
   addSkill,
+  popularToShow,
   skillKey,
   suggestSkills,
 } from "../../services/skills";
-
-export type SkillSection = { title: string; skills: readonly string[] };
 
 type SkillPickerProps = {
   id: string;
@@ -18,8 +17,12 @@ type SkillPickerProps = {
   hint?: string;
   value: readonly string[];
   onChange: (skills: string[]) => void;
-  /** Popular skills under the field, by group; pressing one adds or removes it. */
-  sections?: readonly SkillSection[];
+  /**
+   * Popular skills under the field, best first. Only those not chosen yet are
+   * shown, at most 12; pressing one adds it. The rest are found by search.
+   */
+  popular?: readonly string[];
+  popularTitle?: string;
   max?: number;
   /** Length limit of the comma-separated string the backend stores. */
   maxLength?: number;
@@ -27,12 +30,13 @@ type SkillPickerProps = {
 };
 
 /**
- * Chosen skills as removable chips, a search field with suggestions from
- * services/skills (a combobox: ↑ ↓ to move, Enter to add), popular skills
- * to press, and "Boshqa…" for any skill not on the list.
+ * Chosen skills as removable chips (the only place a chosen skill shows), a
+ * search field with suggestions from services/skills (a combobox: ↑ ↓ to
+ * move, Enter to add), up to 12 popular skills not chosen yet, and "Boshqa…"
+ * for any skill not on the list.
  */
 export default function SkillPicker({
-  id, label, hint, value, onChange, sections = [], max = MAX_SKILLS,
+  id, label, hint, value, onChange, popular = [], popularTitle = "Mashhur ko'nikmalar", max = MAX_SKILLS,
   maxLength = PROFILE_SKILLS_MAX_LENGTH, disabled,
 }: SkillPickerProps) {
   const [query, setQuery] = useState("");
@@ -43,7 +47,7 @@ export default function SkillPicker({
   const input = useRef<HTMLInputElement>(null);
 
   const limits: SkillLimits = { max, maxLength };
-  const chosen = new Set(value.map(skillKey));
+  const shownPopular = popularToShow(popular, value);
   const suggestions = suggestSkills(query, value);
   const typed = query.trim();
   // The typed text itself is offered last when it is not already a suggestion.
@@ -67,11 +71,6 @@ export default function SkillPicker({
   function remove(skill: string) {
     setMessage("");
     onChange(value.filter((item) => skillKey(item) !== skillKey(skill)));
-  }
-
-  function togglePopular(skill: string) {
-    if (chosen.has(skillKey(skill))) remove(skill);
-    else add(skill);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -190,25 +189,26 @@ export default function SkillPicker({
       </p>
       {message && <p className="field-error" role="status">{message}</p>}
 
-      {sections.map((section) => (
-        <div key={section.title} className="skill-section" role="group" aria-label={section.title}>
-          <p className="skill-section-title" aria-hidden="true">{section.title}</p>
+      {shownPopular.length > 0 && (
+        <div className="skill-section" role="group" aria-label={popularTitle}>
+          <p className="skill-section-title" aria-hidden="true">{popularTitle}</p>
           <div className="chips">
-            {section.skills.map((skill) => (
+            {shownPopular.map((skill) => (
               <button
                 key={skill}
                 type="button"
                 className="chip"
-                aria-pressed={chosen.has(skillKey(skill))}
-                onClick={() => togglePopular(skill)}
+                aria-label={`${skill}: qo'shish`}
+                onClick={() => add(skill)}
                 disabled={disabled}
               >
+                <Plus size={16} aria-hidden="true" />
                 {skill}
               </button>
             ))}
           </div>
         </div>
-      ))}
+      )}
 
       <div className="chips">
         <button

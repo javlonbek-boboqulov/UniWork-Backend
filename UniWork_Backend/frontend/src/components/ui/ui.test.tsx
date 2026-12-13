@@ -185,18 +185,21 @@ describe("SkillPicker", () => {
     expect(markup).toContain("2/20 ta tanlangan");
   });
 
-  it("marks popular skills that are already chosen, ignoring case", () => {
+  it("shows a chosen skill only once: as a chip above, not among the popular ones", () => {
     const markup = html(
-      <SkillPicker
-        id="s"
-        label="K"
-        value={["python"]}
-        sections={[{ title: "Dasturlash", skills: ["Python", "Go"] }]}
-        onChange={noop}
-      />
+      <SkillPicker id="s" label="K" value={["python"]} popular={["Python", "Go"]} onChange={noop} />
     );
-    expect(markup).toMatch(/aria-pressed="true"[^>]*>Python</);
-    expect(markup).toMatch(/aria-pressed="false"[^>]*>Go</);
+    expect(markup.match(/: olib tashlash"/g)).toHaveLength(1);
+    expect(markup).not.toMatch(/Python: qo/i);
+    expect(markup).toContain('aria-label="python: olib tashlash"');
+    expect(markup).toContain('aria-label="Go: qo&#x27;shish"');
     expect(markup).toContain(">Boshqa…<");
+  });
+
+  it("offers at most 12 popular skills", () => {
+    const popular = Array.from({ length: 30 }, (_, index) => `Skill ${index}`);
+    const markup = html(<SkillPicker id="s" label="K" value={[]} popular={popular} onChange={noop} />);
+    expect(markup.match(/: qo&#x27;shish"/g)).toHaveLength(12);
+    expect(markup).toContain("Mashhur ko&#x27;nikmalar");
   });
 });

@@ -125,3 +125,42 @@ export function skillsForCategory(category: string | null | undefined, limit?: n
   const list = SKILL_CATALOG[(category && Object.hasOwn(SKILL_CATALOG, category) ? category : "other") as Category];
   return list.slice(0, limit ?? list.length);
 }
+
+/** SkillPicker shows at most this many popular skills; the rest are found by search. */
+export const POPULAR_SKILLS_LIMIT = 12;
+
+/**
+ * The whole catalogue taken one skill per category in turn, so the first
+ * dozen cover every category instead of only "development".
+ */
+export function popularAcrossCategories(): string[] {
+  const lists = SKILL_CATEGORIES.map((category) => SKILL_CATALOG[category]);
+  const longest = Math.max(...lists.map((list) => list.length));
+  const result: string[] = [];
+  for (let index = 0; index < longest; index += 1) {
+    for (const list of lists) if (index < list.length) result.push(list[index]);
+  }
+  return result;
+}
+
+/**
+ * Popular skills to offer under the picker: the ones not chosen yet (case
+ * ignored), without repeats, at most `limit`. A chosen skill shows only once,
+ * as a chip above the field.
+ */
+export function popularToShow(
+  popular: readonly string[],
+  chosen: readonly string[],
+  limit = POPULAR_SKILLS_LIMIT,
+): string[] {
+  const seen = new Set(chosen.map(skillKey));
+  const result: string[] = [];
+  for (const skill of popular) {
+    if (result.length >= limit) break;
+    const key = skillKey(skill);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(skill);
+  }
+  return result;
+}
