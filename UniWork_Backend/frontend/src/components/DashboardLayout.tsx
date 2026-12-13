@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, FileText, House, LogOut, Plus, Settings, UserRound } from "lucide-react";
 
@@ -9,6 +9,7 @@ import { activeTab } from "../services/navigation";
 import { roleLabel } from "../services/labels";
 import { homePathFor } from "../services/roles";
 import Logo from "./Logo";
+import PageLoader from "./PageLoader";
 import { buttonClassName } from "./ui/buttonClassName";
 
 type NavItem = { to: string; label: string; end?: boolean };
@@ -138,7 +139,9 @@ export default function DashboardLayout() {
       </header>
 
       <main id="main" className="app-main">
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* On phones the header keeps only logo and avatar: settings and
