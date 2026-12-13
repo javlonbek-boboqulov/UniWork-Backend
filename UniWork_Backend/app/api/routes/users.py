@@ -1,21 +1,37 @@
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import client_ip, get_current_user, require_role, verify_current_password
+from app.api.deps import (
+    client_ip,
+    get_current_user,
+    get_current_user_allow_password_change,
+    require_role,
+    verify_current_password,
+)
 from app.services.login_throttle import Clock, get_clock
 from app.db.session import get_db
 from app.models.user import User, UserRole, CompanyStatus
 from app.core.security import create_access_token, hash_password, verify_password
-from app.schemas.auth import PasswordChangeRequest, TokenResponse, UserPublic, UserUpdateRequest
+from app.schemas.auth import (
+    PasswordChangeRequest,
+    TemporaryPasswordResponse,
+    TokenResponse,
+    UserPublic,
+    UserUpdateRequest,
+)
 
 router = APIRouter()
 
 
 @router.get("/me", response_model=UserPublic)
 def read_me(
-    current_user: User = Depends(get_current_user),
+    # Works with a temporary password too: the frontend reads
+    # must_change_password here and sends the user to change it.
+    current_user: User = Depends(get_current_user_allow_password_change),
 ):
     return current_user
 
@@ -105,7 +121,7 @@ def change_my_password(
     payload: PasswordChangeRequest,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_allow_password_change),
     clock: Clock = Depends(get_clock),
 ):
     """Change the password and revoke every access token issued before.
@@ -128,6 +144,8 @@ def change_my_password(
         )
 
     current_user.password_hash = hash_password(payload.new_password)
+    # The user now has a password only they know.
+    current_user.must_change_password = False
     # SQL-side increment, so two concurrent changes cannot both write the
     # same version.
     current_user.token_version = User.token_version + 1
@@ -185,3 +203,75 @@ def update_company_status(
     db.refresh(company)
 
     return company
+
+
+# ---------- Admin: temporary password for a user who forgot theirs ----------
+#
+# Passwords are stored only as argon2 hashes, so nobody (admin included) can
+# read one back. Instead the admin issues a random one-time password, shown
+# once in the response. The user must replace it right after signing in:
+# until then every route except GET /users/me and POST /users/me/password
+# answers 403 (app.api.deps.get_current_user).
+
+TEMPORARY_PASSWORD_BYTES = 12  # token_urlsafe(12): 16 characters, 96 bits
+
+
+def generate_temporary_password() -> str:
+    return secrets.token_urlsafe(TEMPORARY_PASSWORD_BYTES)
+
+
+@router.get("/admin/users", response_model=list[UserPublic])
+def search_users(
+    email: str = Query(min_length=3, max_length=255),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+):
+    """Find users by part of their email (case-insensitive), at most 20."""
+    pattern = "%" + email.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    return db.scalars(
+        select(User)
+        .where(func.lower(User.email).like(pattern, escape="\\"))
+        .order_by(User.email)
+        .limit(20)
+    ).all()
+
+
+@router.post(
+    "/admin/users/{user_id}/reset-password",
+    response_model=TemporaryPasswordResponse,
+)
+def reset_user_password(
+    user_id: int,
+    response: Response,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+):
+    if user_id == admin.id:
+        raise HTTPException(
+            status_code=400,
+            detail="O'z parolingizni Sozlamalar sahifasida o'zgartiring.",
+        )
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi.")
+    if user.role == UserRole.admin:
+        # One admin must not be able to take over another admin's account.
+        raise HTTPException(
+            status_code=403,
+            detail="Boshqa adminning parolini tiklab bo'lmaydi.",
+        )
+
+    temporary_password = generate_temporary_password()
+    user.password_hash = hash_password(temporary_password)
+    user.must_change_password = True
+    # Sign the user out everywhere: old sessions stop working at once.
+    user.token_version = User.token_version + 1
+    db.commit()
+    db.refresh(user)
+
+    # The password is in this body only; keep proxies and browsers from
+    # caching it.
+    response.headers["Cache-Control"] = "no-store"
+    return TemporaryPasswordResponse(
+        user_id=user.id, email=user.email, temporary_password=temporary_password
+    )

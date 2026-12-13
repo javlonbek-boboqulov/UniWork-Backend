@@ -14,10 +14,15 @@ from app.services.login_throttle import TOO_MANY_ATTEMPTS, Limits
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
-def get_current_user(
+PASSWORD_CHANGE_REQUIRED = "Avval vaqtinchalik parolni o'zgartiring."
+
+
+def get_current_user_allow_password_change(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
+    """The signed-in user, even one who still has to replace a temporary
+    password. Only GET /users/me and POST /users/me/password use this."""
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Token yaroqsiz yoki muddati tugagan.",
@@ -35,6 +40,20 @@ def get_current_user(
     user = db.get(User, user_id)
     if not user or not user.is_active or token_version != user.token_version:
         raise credentials_error
+    return user
+
+
+def get_current_user(
+    user: User = Depends(get_current_user_allow_password_change),
+) -> User:
+    """The signed-in user, for every route.
+
+    A user holding an admin-issued temporary password gets 403 everywhere
+    else until they set their own password, so a temporary password the
+    admin has seen is never used for real work.
+    """
+    if user.must_change_password:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=PASSWORD_CHANGE_REQUIRED)
     return user
 
 

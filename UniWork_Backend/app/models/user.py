@@ -3,6 +3,7 @@ from datetime import datetime
 import enum
 
 from sqlalchemy import Boolean, DateTime, Enum, Integer, String, Text, func
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -70,6 +71,16 @@ class User(Base):
         nullable=False,
         default=0,
         server_default="0",
+    )
+
+    # Set when an admin issues a temporary password. Until the user picks a
+    # new one, only GET /users/me and POST /users/me/password work
+    # (app.api.deps.get_current_user).
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=sa_false(),
     )
 
     created_at: Mapped[datetime] = mapped_column(

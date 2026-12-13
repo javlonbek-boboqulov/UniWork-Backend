@@ -39,7 +39,7 @@ def table_names(url: str) -> set[str]:
 
 def test_revision_chain_has_single_head_starting_at_initial():
     script = ScriptDirectory.from_config(alembic_config())
-    assert script.get_heads() == ["0005_user_study_info"]
+    assert script.get_heads() == ["0006_user_must_change_password"]
     assert script.get_bases() == ["0001_initial"]
 
 

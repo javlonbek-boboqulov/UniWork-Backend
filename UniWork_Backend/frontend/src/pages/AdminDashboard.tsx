@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, RefreshCw } from "lucide-react";
 
+import AdminPasswordReset from "../components/AdminPasswordReset";
 import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { Button, EmptyState, Loader } from "../components/ui";
@@ -166,6 +167,8 @@ export default function AdminDashboard() {
             })}
           </ul>
         )}
+
+        <AdminPasswordReset />
       </div>
     </>
   );
