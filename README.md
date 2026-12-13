@@ -172,6 +172,8 @@ The API is versioned under `/api/v1` and is organized into these route groups:
 - `/users` — user profiles
 - `/tasks` — task marketplace
 - `/applications` — task applications
+- `/companies` — a company's verification papers
+- `/users/admin/...` — admin: company review, the company register, password reset
 
 For the exact request schemas and available operations, run the backend and explore the interactive Swagger documentation at `/docs`.
 
@@ -196,6 +198,67 @@ Statuses change only through dedicated endpoints that enforce a state machine. `
 - A user without permission gets `403`. A request that conflicts with the current state gets `409`: an invalid transition, applying to a task that is not open, or applying twice to the same task.
 
 Every status change locks the task row first (`SELECT ... FOR UPDATE` on MySQL), so concurrent accepts, cancels and deletes on one task run one after another and cannot deadlock.
+
+## Company register (Korxonalar reyestri)
+
+Before a company may post tasks, an admin approves it from the papers it
+sends (`POST /companies/me/verification`). To make that check faster, the
+admin can import a copy of the official company register as CSV; each
+company's papers are then compared with it, field by field.
+
+**The system never approves a company by itself.** The comparison only puts
+the register's data next to what the company wrote; approving or rejecting
+stays the admin's decision.
+
+**Where the data comes from.** Import only data obtained from an official
+source in a lawful way (for example, an export the register's operator
+provides). Do not scrape websites to build the file.
+
+### CSV format
+
+- UTF-8, with or without a byte order mark; comma- or semicolon-separated;
+  up to 10 MB. The first line is the header.
+- Required columns: `stir` (9 digits), `legal_name`, `registered_on`
+  (`YYYY-MM-DD`), `status` (`active`, `liquidated` or `inactive`),
+  `director_name`. Optional: `legal_address`.
+- Rows are matched by STIR: a new STIR is added, an existing one is replaced.
+  If a STIR appears twice in one file, the last row wins and a warning names
+  the line.
+- A bad row is skipped and reported with its line number and reason; the
+  other rows still import.
+
+`docs/samples/registry-sample.csv` is a small made-up example (test data,
+not real companies).
+
+### Endpoints (admin only)
+
+| Endpoint | What it does |
+|---|---|
+| `POST /users/admin/registry/import` | Multipart CSV upload. Returns `added`, `updated`, the first 50 `problems` and `problems_total`. |
+| `GET /users/admin/registry?stir=` | One register entry, or `404`. |
+| `GET /users/admin/registry/summary` | Row count, last import time and file name. |
+| `GET /users/admin/companies/{id}/verification` | Also returns `registry_check: { overall, fields, entry }`. |
+
+### How the comparison works
+
+Each of `legal_name`, `registered_on`, `director_name`, `status` and
+`legal_address` is `match`, `mismatch` or `missing` (the register has no
+value). `status` matches only when the register says `active`.
+
+- Names are compared after normalising case, quote marks (`" « » „ “`),
+  extra spaces, the `o'` / `g'` apostrophe variants (`'`, `‘`, `ʻ`, `’`) and
+  legal forms: `MChJ` = `mas'uliyati cheklangan jamiyati` = `OOO`/`ООО`,
+  `XK` = `xususiy korxona`, `AJ` = `aksiyadorlik jamiyati`.
+- A director's name matches in any word order, and also when the register
+  adds a patronymic.
+- An address matches when one contains all words of the other (the register
+  often stops at the district).
+
+`overall` is `match` when every field matches and the company is active (a
+register row without an address does not block it), `partial` when the STIR
+is found but something differs, and `not_found` when it is not in the
+register. On the admin's review a `partial` or `not_found` result makes the
+approve confirmation name what differs.
 
 ## Skill matching
 

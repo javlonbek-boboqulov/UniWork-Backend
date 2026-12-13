@@ -220,3 +220,18 @@ def test_an_unknown_stir_is_not_found():
 
     assert check.overall == "not_found"
     assert set(check.fields.values()) == {"missing"}
+
+
+def test_the_sample_register_in_docs_reads_cleanly():
+    from pathlib import Path
+
+    sample = Path(__file__).resolve().parents[2] / "docs" / "samples" / "registry-sample.csv"
+    rows, problems = parse_registry_csv(sample.read_bytes())
+
+    assert problems == []
+    assert len(rows) == 6
+    assert all(row.stir.startswith("999000") for row in rows)  # made-up STIRs only
+    by_stir = {row.stir: row for row in rows}
+    assert by_stir["999000111"].status == "active"
+    assert by_stir["999000333"].status == "liquidated"
+    assert compare(Form(), by_stir["999000111"]).overall == "match"
