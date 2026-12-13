@@ -711,6 +711,62 @@ select.input {
     padding-inline: 16px;
   }
 
+  /* Ledger on phones: each row is a card (task and amount, company and
+     status, date), so nothing hides behind a sideways scroll. The column
+     heads stay for screen readers only; desktop keeps the table. */
+  .ledger table,
+  .ledger tbody,
+  .ledger tfoot {
+    display: block;
+    min-width: 0;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title amount"
+      "company state"
+      "date date";
+    gap: 6px 12px;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1.5px dashed var(--rule);
+  }
+
+  .ledger tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ledger .ledger-title { grid-area: title; }
+  .ledger .ledger-amount { grid-area: amount; font-size: var(--fs-18); }
+  .ledger .ledger-company { grid-area: company; color: var(--ink-soft); }
+  .ledger .ledger-state { grid-area: state; justify-self: end; }
+  .ledger .ledger-date { grid-area: date; color: var(--ink-muted); font-size: var(--fs-14); }
+
+  .ledger tfoot tr {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .ledger tfoot th,
+  .ledger tfoot td {
+    padding: 0;
+  }
+
   .task-row,
   .app-row,
   .company-row,

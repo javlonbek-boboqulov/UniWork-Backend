@@ -78,10 +78,10 @@ export default function Earnings() {
                     <tbody>
                       {rows.map((row) => (
                         <tr key={row.id}>
-                          <td>{formatDate(row.date)}</td>
-                          <td><Link to={`/tasks/${row.taskId}`}>{row.title}</Link></td>
-                          <td>{row.company}</td>
-                          <td><Tag tone={STATE_TAG[row.state].tone}>{STATE_TAG[row.state].label}</Tag></td>
+                          <td className="ledger-date">{formatDate(row.date)}</td>
+                          <td className="ledger-title"><Link to={`/tasks/${row.taskId}`}>{row.title}</Link></td>
+                          <td className="ledger-company">{row.company}</td>
+                          <td className="ledger-state"><Tag tone={STATE_TAG[row.state].tone}>{STATE_TAG[row.state].label}</Tag></td>
                           <td className={`num ledger-amount ledger-${row.state}`}>{formatPrice(row.amount)}</td>
                         </tr>
                       ))}
