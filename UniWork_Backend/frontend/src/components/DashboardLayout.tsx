@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, FileText, House, LogOut, Plus, Settings, UserRound } from "lucide-react";
 
 import { clearSession } from "../services/api";
 import { companyPostingBlock } from "../services/companyStatus";
 import { useCurrentUser } from "../services/currentUser";
+import { activeTab } from "../services/navigation";
 import { roleLabel } from "../services/labels";
 import { homePathFor } from "../services/roles";
 import Logo from "./Logo";
@@ -29,7 +30,7 @@ const NAV: Record<string, NavItem[]> = {
   ],
 };
 
-type Tab = { to: string; label: string; icon: typeof House; end?: boolean; posting?: boolean };
+type Tab = { to: string; label: string; icon: typeof House; posting?: boolean };
 
 /**
  * Phone tab bar (< 640px) for students and companies; their header nav is
@@ -43,7 +44,7 @@ const TABS: Record<string, Tab[]> = {
     { to: "/profile", label: "Profil", icon: UserRound },
   ],
   company: [
-    { to: "/company/dashboard", label: "Topshiriqlarim", icon: BriefcaseBusiness, end: true },
+    { to: "/company/dashboard", label: "Topshiriqlarim", icon: BriefcaseBusiness },
     { to: "/company/tasks/new", label: "Yangi topshiriq", icon: Plus, posting: true },
     { to: "/profile", label: "Profil", icon: UserRound },
   ],
@@ -55,12 +56,15 @@ function navClass({ isActive }: { isActive: boolean }) {
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user } = useCurrentUser();
 
   const role = user.role in NAV ? user.role : "student";
   const isStudent = role === "student";
   const postingBlock = companyPostingBlock(user);
   const tabs = TABS[role];
+  // Earnings and settings have no tab: the nearest one stays lit.
+  const currentTab = activeTab(role, pathname);
   const name = user.full_name || user.email || "Foydalanuvchi";
 
   function logout() {
@@ -147,7 +151,7 @@ export default function DashboardLayout() {
 
       {tabs && (
         <nav className="app-tabbar" aria-label="Pastki menyu" style={{ "--tabs": tabs.length } as CSSProperties}>
-          {tabs.map(({ to, label, icon: Icon, end, posting }) =>
+          {tabs.map(({ to, label, icon: Icon, posting }) =>
             posting && postingBlock ? (
               // Not approved yet: the same tab, switched off, with the reason as its title.
               <button key={to} type="button" className="app-tab" disabled title={postingBlock.message}>
@@ -155,10 +159,16 @@ export default function DashboardLayout() {
                 <span>{label}</span>
               </button>
             ) : (
-              <NavLink key={to} to={to} end={end} className={({ isActive }) => `app-tab${isActive ? " active" : ""}`}>
+              <Link
+                key={to}
+                to={to}
+                className={`app-tab${currentTab === to ? " active" : ""}`}
+                // "page" only on the tab's own page; "true" on a page it stands for.
+                aria-current={currentTab === to ? (pathname === to ? "page" : "true") : undefined}
+              >
                 <Icon size={22} aria-hidden="true" />
                 <span>{label}</span>
-              </NavLink>
+              </Link>
             )
           )}
         </nav>
