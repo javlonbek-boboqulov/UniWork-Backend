@@ -4,18 +4,10 @@ import { Eye, EyeOff } from "lucide-react";
 
 import AuthShell from "../components/AuthShell";
 import { Button, Input } from "../components/ui";
-import {
-  ApiError,
-  api,
-  apiRequest,
-  errorMessageWithRetry,
-  setSession,
-} from "../services/api";
+import { ApiError, errorMessageWithRetry } from "../services/api";
 import { safeNextPath } from "../services/redirect";
 import { homePathFor } from "../services/roles";
-
-type TokenResponse = { access_token: string; token_type: string };
-type UserProfile = { id: number; role: string };
+import { signIn } from "../services/session";
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
@@ -46,24 +38,8 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const form = new URLSearchParams();
-      form.set("username", email.trim().toLowerCase());
-      form.set("password", password);
-
-      // No stored token is sent here, so a 401 is a wrong password and
-      // does not trigger the client's logout redirect.
-      const data = await apiRequest<TokenResponse>("/auth/login", {
-        method: "POST",
-        form,
-        token: null,
-      });
-
-      const profile = await api.get<UserProfile>("/users/me", {
-        token: data.access_token,
-      });
-
       // The role comes from the server: no student/company choice here.
-      setSession(data.access_token, profile);
+      const profile = await signIn(email, password);
       // Back to where the visitor started (e.g. a landing search); the
       // route guards still send other roles to their own home page.
       navigate(next ?? homePathFor(profile.role), { replace: true });
