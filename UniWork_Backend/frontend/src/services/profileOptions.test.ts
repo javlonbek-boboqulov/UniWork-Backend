@@ -14,6 +14,11 @@ describe("university and year options", () => {
     expect(new Set(UNIVERSITIES).size).toBe(UNIVERSITIES.length);
   });
 
+  it("lists Westminster only as WIUT", () => {
+    expect(UNIVERSITIES).toContain("WIUT");
+    expect(UNIVERSITIES).not.toContain("Westminster");
+  });
+
   it("offers four bachelor's years and the master's", () => {
     expect(STUDY_YEAR_OPTIONS.map((option) => option.label)).toEqual([
       "1-kurs", "2-kurs", "3-kurs", "4-kurs", "Magistratura",

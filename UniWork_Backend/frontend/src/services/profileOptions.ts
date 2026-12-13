@@ -5,9 +5,12 @@
  */
 import type { ChoiceOption } from "./choices";
 
-/** Short names students use; anything else goes through "Boshqa…". */
+/**
+ * Short names students use; anything else goes through "Boshqa…".
+ * WIUT is Westminster International University in Tashkent: one entry.
+ */
 export const UNIVERSITIES: readonly string[] = [
-  "TATU", "WIUT", "INHA", "TDTU", "O'zMU", "TDIU", "TTPU", "Webster", "Amity", "MDIST", "Westminster",
+  "TATU", "WIUT", "INHA", "TDTU", "O'zMU", "TDIU", "TTPU", "Webster", "Amity", "MDIST",
 ];
 
 export const UNIVERSITY_OPTIONS: ChoiceOption[] = UNIVERSITIES.map((name) => ({ value: name, label: name }));
