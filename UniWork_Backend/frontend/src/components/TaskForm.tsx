@@ -6,6 +6,7 @@ import { TASK_SKILLS_MAX_LENGTH, joinSkills, normalizeSkills, skillsForCategory 
 import {
   BUDGET_OPTIONS,
   DAYS_OPTIONS,
+  type TaskField,
   taskFormProblems,
   type TaskFormValues,
   parseWhole,
@@ -29,7 +30,7 @@ type TaskFormProps = {
  */
 export default function TaskForm({ initial, submitting, error, actions, onSubmit }: TaskFormProps) {
   const [values, setValues] = useState<TaskFormValues>(initial);
-  const [budgetError, setBudgetError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<TaskField, string>>>({});
 
   const skills = normalizeSkills(values.skills_required, { maxLength: TASK_SKILLS_MAX_LENGTH });
 
@@ -40,12 +41,29 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
   return (
     <form
       className="sheet task-form"
+      // Uzbek messages under the fields instead of the browser's English bubbles.
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        const form = event.currentTarget;
         const problems = taskFormProblems(values);
-        if (problems.budget) {
-          setBudgetError(problems.budget);
-          event.currentTarget.querySelector<HTMLButtonElement>('[aria-labelledby="task-budget-label"] button')?.focus();
+        // An open "Boshqa…" field reports its own problem through the invalid
+        // event, which noValidate no longer fires on submit.
+        form.checkValidity();
+        const otherInvalid = [...form.querySelectorAll<HTMLInputElement>(".choice-field input:invalid")];
+        // A budget typed into "Boshqa…" but wrong: its own message says more than "Byudjetni tanlang".
+        if (otherInvalid.some((input) => input.id === "task-budget-other")) delete problems.budget;
+        setFieldErrors(problems);
+        const targets = [
+          problems.title ? form.querySelector<HTMLElement>("#task-title") : null,
+          problems.description ? form.querySelector<HTMLElement>("#task-description") : null,
+          problems.budget ? form.querySelector<HTMLElement>('[aria-labelledby="task-budget-label"] button') : null,
+          ...otherInvalid,
+        ].filter((element): element is HTMLElement => element !== null);
+        if (targets.length) {
+          // First in the order the fields appear on the page.
+          targets.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+          targets[0].focus();
           return;
         }
         onSubmit({ ...values, title: values.title.trim(), skills_required: values.skills_required.trim() });
@@ -55,7 +73,11 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
         id="task-title"
         label="Topshiriq nomi"
         value={values.title}
-        onChange={(event) => set("title", event.target.value)}
+        onChange={(event) => {
+          set("title", event.target.value);
+          setFieldErrors((errors) => ({ ...errors, title: undefined }));
+        }}
+        error={fieldErrors.title}
         placeholder="Masalan: FastAPI uchun avtomatik testlar"
         minLength={4}
         maxLength={180}
@@ -67,7 +89,11 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
         label="Batafsil tavsif"
         hint="Natija nima bo'lishi, qanday topshirilishi va nimalar beriladi. Kamida 20 ta belgi."
         value={values.description}
-        onChange={(event) => set("description", event.target.value)}
+        onChange={(event) => {
+          set("description", event.target.value);
+          setFieldErrors((errors) => ({ ...errors, description: undefined }));
+        }}
+        error={fieldErrors.description}
         minLength={20}
         maxLength={10000}
         rows={7}
@@ -103,9 +129,9 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
         onChange={(value) => {
           if (!value) return;
           set("budget_usd", parseWhole(value));
-          setBudgetError("");
+          setFieldErrors((errors) => ({ ...errors, budget: undefined }));
         }}
-        error={budgetError || undefined}
+        error={fieldErrors.budget}
         otherInputLabel="Byudjet, $"
         otherInputProps={{ inputMode: "numeric", maxLength: 9, placeholder: "Masalan: 250" }}
         validateOther={validateBudget}

@@ -6,6 +6,7 @@ import {
   BUDGET_REQUIRED_MESSAGE,
   EMPTY_TASK_FORM,
   parseWhole,
+  TASK_FIELD_ORDER,
   taskFormProblems,
   validateBudget,
   validateTaskDays,
@@ -52,8 +53,29 @@ describe("budget is the company's choice", () => {
     expect(EMPTY_TASK_FORM.budget_usd).toBeNull();
   });
 
+  const filled = {
+    ...EMPTY_TASK_FORM,
+    title: "API testlari",
+    description: "Natija: Pytest testlari va qisqa hisobot.",
+  };
+
   it("asks for a budget until one is picked", () => {
-    expect(taskFormProblems(EMPTY_TASK_FORM)).toEqual({ budget: BUDGET_REQUIRED_MESSAGE });
-    expect(taskFormProblems({ ...EMPTY_TASK_FORM, budget_usd: 200 })).toEqual({});
+    expect(taskFormProblems(filled)).toEqual({ budget: BUDGET_REQUIRED_MESSAGE });
+    expect(taskFormProblems({ ...filled, budget_usd: 200 })).toEqual({});
+  });
+
+  it("explains empty and short title and description in Uzbek", () => {
+    expect(taskFormProblems(EMPTY_TASK_FORM)).toEqual({
+      title: "Topshiriq nomini yozing.",
+      description: "Tavsifni yozing.",
+      budget: BUDGET_REQUIRED_MESSAGE,
+    });
+    const short = taskFormProblems({ ...filled, title: " Ab ", description: "Qisqa tavsif", budget_usd: 50 });
+    expect(short.title).toBe("Kamida 4 ta belgi yozing (hozir 2 ta).");
+    expect(short.description).toBe("Kamida 20 ta belgi yozing (hozir 12 ta).");
+  });
+
+  it("lists the fields in form order", () => {
+    expect(TASK_FIELD_ORDER).toEqual(["title", "description", "budget"]);
   });
 });
