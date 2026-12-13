@@ -7,6 +7,11 @@ import RoleSwitch, { type AccountRole } from "../components/RoleSwitch";
 import { Button, Input } from "../components/ui";
 import { api, errorMessageWithRetry } from "../services/api";
 import { safeNextPath } from "../services/redirect";
+import { homePathFor } from "../services/roles";
+import { signIn } from "../services/session";
+import { type FieldErrors, type RegisterField, firstProblem, registerProblems } from "../services/registerForm";
+
+const FIELD_ORDER: readonly RegisterField[] = ["name", "email", "password"];
 
 export default function Register() {
   const [params] = useSearchParams();
@@ -17,12 +22,21 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<RegisterField>>({});
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    // noValidate: Uzbek messages under the fields instead of the browser's bubbles.
+    const problems = registerProblems({ name, email, password, role });
+    setFieldErrors(problems);
+    const first = firstProblem(FIELD_ORDER, problems);
+    if (first) {
+      document.getElementById(`register-${first}`)?.focus();
+      return;
+    }
     setLoading(true);
 
     try {
@@ -31,16 +45,27 @@ export default function Register() {
         { full_name: name, email, password, role },
         { token: null }
       );
-
-      const query = new URLSearchParams({ role });
-      if (next) query.set("next", next);
-      navigate(`/login?${query}`, { state: { email } });
     } catch (err) {
       setError(errorMessageWithRetry(err, "Ro'yxatdan o'tib bo'lmadi. Ma'lumotlarni tekshiring."));
+      setLoading(false);
+      return;
+    }
+
+    try {
+      // Same email and password, straight away: no second login form.
+      const profile = await signIn(email, password);
+      navigate(next ?? homePathFor(profile.role), { replace: true });
+    } catch {
+      // The account exists; if signing in fails (e.g. too many attempts),
+      // the login page takes over with the email filled in.
+      const query = new URLSearchParams();
+      if (next) query.set("next", next);
+      navigate(`/login${query.size ? `?${query}` : ""}`, { state: { email } });
     } finally {
       setLoading(false);
     }
   }
+
 
   const isStudent = role === "student";
 
@@ -54,13 +79,17 @@ export default function Register() {
     >
       <RoleSwitch value={role} onChange={setRole} />
 
-      <form onSubmit={handleSubmit} className="auth-form">
+      <form onSubmit={handleSubmit} className="auth-form" noValidate>
         <Input
           id="register-name"
           label={isStudent ? "To'liq ism" : "Kompaniya nomi"}
           autoComplete={isStudent ? "name" : "organization"}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setFieldErrors((errors) => ({ ...errors, name: undefined }));
+          }}
+          error={fieldErrors.name}
           placeholder={isStudent ? "Ism Familiya" : "Kompaniya nomi"}
           required
         />
@@ -70,7 +99,11 @@ export default function Register() {
           type="email"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setFieldErrors((errors) => ({ ...errors, email: undefined }));
+          }}
+          error={fieldErrors.email}
           placeholder="email@example.com"
           required
         />
@@ -80,7 +113,11 @@ export default function Register() {
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setFieldErrors((errors) => ({ ...errors, password: undefined }));
+          }}
+          error={fieldErrors.password}
           placeholder="Kamida 8 ta belgi"
           hint="Kamida 8 ta belgi."
           minLength={8}

@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, Plus } from "lucide-react";
 
+import CompanyStatusNotice from "../components/CompanyStatusNotice";
 import PageBand from "../components/PageBand";
 import RowMenu from "../components/RowMenu";
 import StatStrip from "../components/StatStrip";
 import { Button, ButtonLink, EmptyState, Loader } from "../components/ui";
 import { api, errorMessage } from "../services/api";
 import { companyTaskCounts, sortCompanyTasks } from "../services/cabinet";
+import { POSTING_BLOCK_ID, companyPostingBlock } from "../services/companyStatus";
+import { useCurrentUser } from "../services/currentUser";
 import { categoryLabel, daysLabel, formatDate, formatPrice, taskStatusLabel } from "../services/labels";
 import type { CompanyTask } from "../services/tasks";
 
@@ -20,6 +23,8 @@ const STATUS_TONE: Record<string, string> = {
 
 export default function CompanyDashboard() {
   const navigate = useNavigate();
+  const { user } = useCurrentUser();
+  const block = companyPostingBlock(user);
   const [tasks, setTasks] = useState<CompanyTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -105,6 +110,7 @@ export default function CompanyDashboard() {
       />
 
       <div className="page-width page-body cabinet-stack">
+        {block && <CompanyStatusNotice block={block} />}
         {error && <p className="notice notice-error" role="alert">{error}</p>}
 
         {loading ? (
@@ -114,9 +120,15 @@ export default function CompanyDashboard() {
             icon={<BriefcaseBusiness size={24} />}
             title="Hali topshiriq joylamagansiz"
             action={
-              <ButtonLink to="/company/tasks/new" variant="accent">
-                <Plus size={18} aria-hidden="true" /> Yangi topshiriq
-              </ButtonLink>
+              block ? (
+                <Button variant="accent" disabled aria-describedby={POSTING_BLOCK_ID}>
+                  <Plus size={18} aria-hidden="true" /> Yangi topshiriq
+                </Button>
+              ) : (
+                <ButtonLink to="/company/tasks/new" variant="accent">
+                  <Plus size={18} aria-hidden="true" /> Yangi topshiriq
+                </ButtonLink>
+              )
             }
           >
             Vazifa, byudjet va muddatni yozing: talabalar arizalari shu yerda ko'rinadi.

@@ -6,7 +6,8 @@ import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { ButtonLink, EmptyState, Loader, Tag } from "../components/ui";
 import { ApiError, api, errorMessage } from "../services/api";
-import { countByStatus, ledgerRows, ledgerTotals, nextStep, profileChecklist } from "../services/cabinet";
+import { DONE_WORK_LABEL, DONE_WORK_NOTE } from "../services/application";
+import { countByStatus, dashboardMatches, ledgerRows, ledgerTotals, nextStep, profileChecklist } from "../services/cabinet";
 import { useCurrentUser } from "../services/currentUser";
 import { categoryLabel, daysLabel, formatPrice } from "../services/labels";
 import type { MatchTask, StudentApplication } from "../services/tasks";
@@ -36,8 +37,9 @@ export default function Dashboard() {
       .finally(() => setApplicationsLoading(false));
 
     api
-      .get<MatchTask[]>("/tasks/matching/me?limit=3")
-      .then((data) => setMatches(Array.isArray(data) ? data.slice(0, 3) : []))
+      // More than three: tasks already applied to are taken out below.
+      .get<MatchTask[]>("/tasks/matching/me?limit=10")
+      .then((data) => setMatches(Array.isArray(data) ? data : []))
       .catch((err) => {
         // 400 = no skills in the profile yet: the "next step" card covers it.
         if (!(err instanceof ApiError && err.status === 400)) {
@@ -48,6 +50,7 @@ export default function Dashboard() {
   }, []);
 
   const counts = countByStatus(applications);
+  const forYou = dashboardMatches(matches, applications);
   const totals = ledgerTotals(ledgerRows(applications));
   const step = nextStep(user, counts);
   const checklist = profileChecklist(user);
@@ -95,11 +98,11 @@ export default function Dashboard() {
               <h2 id="for-you-title">Ko'nikmalaringizga mos</h2>
               <Link to="/tasks" className="text-link">Barcha topshiriqlar</Link>
             </div>
-            {matchesLoading ? (
+            {matchesLoading || applicationsLoading ? (
               <Loader label="Mos topshiriqlar qidirilmoqda..." />
             ) : matchesError ? (
               <p className="notice notice-error">{matchesError}</p>
-            ) : matches.length === 0 ? (
+            ) : forYou.tasks.length === 0 ? (
               <EmptyState title="Hozircha mos topshiriq yo'q">
                 {(user.skills ?? "").trim()
                   ? "Ko'nikmalaringizga mos ochiq topshiriq chiqishi bilan shu yerda ko'rinadi."
@@ -107,7 +110,7 @@ export default function Dashboard() {
               </EmptyState>
             ) : (
               <ul className="row-list">
-                {matches.map((task) => (
+                {forYou.tasks.map((task) => (
                   <li key={task.id} className="sheet sheet-hover task-row">
                     <div className="task-row-main">
                       <h3><Link to={`/tasks/${task.id}`}>{task.title}</Link></h3>
@@ -117,7 +120,9 @@ export default function Dashboard() {
                           .join(" · ")}
                       </p>
                     </div>
-                    <Tag tone={task.match_score >= 50 ? "green" : "default"}>{task.match_score}% mos</Tag>
+                    {forYou.showScore && (
+                      <Tag tone={task.match_score >= 50 ? "green" : "default"}>{task.match_score}% mos</Tag>
+                    )}
                     <span className="task-price">{formatPrice(task.budget_usd)}</span>
                   </li>
                 ))}
@@ -128,10 +133,10 @@ export default function Dashboard() {
 
         <aside className="cabinet-side">
           <section className="sheet side-card side-card-raised" aria-labelledby="money-title">
-            <h2 id="money-title">Daromad</h2>
+            <h2 id="money-title">{DONE_WORK_LABEL}</h2>
             <p className="side-number">{formatPrice(totals.completed)}</p>
             <p className="muted side-note">
-              Bajarilgan ishlar qiymati. Jarayonda: {formatPrice(totals.inProgress)}
+              {DONE_WORK_NOTE} Jarayonda: {formatPrice(totals.inProgress)}
             </p>
             <Link to="/earnings" className="text-link">Daromad daftari</Link>
           </section>

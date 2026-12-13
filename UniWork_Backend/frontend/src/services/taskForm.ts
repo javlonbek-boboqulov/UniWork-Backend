@@ -60,7 +60,34 @@ export function parseWhole(text: string): number {
 
 export const BUDGET_REQUIRED_MESSAGE = "Byudjetni tanlang.";
 
-/** Why the form cannot be sent yet, by field; empty when it can. */
-export function taskFormProblems(values: TaskFormValues): { budget?: string } {
-  return values.budget_usd === null ? { budget: BUDGET_REQUIRED_MESSAGE } : {};
+/** Backend TaskCreate text limits. */
+export const TITLE_MIN = 4;
+export const TITLE_MAX = 180;
+export const DESCRIPTION_MIN = 20;
+export const DESCRIPTION_MAX = 10000;
+
+export type TaskField = "title" | "description" | "budget";
+/** Form order, so focus goes to the first field with a problem. */
+export const TASK_FIELD_ORDER: readonly TaskField[] = ["title", "description", "budget"];
+
+function lengthProblem(text: string, min: number, max: number, empty: string): string | undefined {
+  const length = text.trim().length;
+  if (length === 0) return empty;
+  if (length < min) return `Kamida ${min} ta belgi yozing (hozir ${length} ta).`;
+  if (length > max) return `Ko'pi bilan ${max} ta belgi (hozir ${length} ta).`;
+  return undefined;
+}
+
+/**
+ * Why the form cannot be sent yet, by field, in Uzbek; empty when it can.
+ * The form uses noValidate, so these replace the browser's English bubbles.
+ */
+export function taskFormProblems(values: TaskFormValues): Partial<Record<TaskField, string>> {
+  const problems: Partial<Record<TaskField, string>> = {};
+  const title = lengthProblem(values.title, TITLE_MIN, TITLE_MAX, "Topshiriq nomini yozing.");
+  if (title) problems.title = title;
+  const description = lengthProblem(values.description, DESCRIPTION_MIN, DESCRIPTION_MAX, "Tavsifni yozing.");
+  if (description) problems.description = description;
+  if (values.budget_usd === null) problems.budget = BUDGET_REQUIRED_MESSAGE;
+  return problems;
 }

@@ -194,8 +194,16 @@
   font-weight: 600;
 }
 
-.landing-sheet h3 {
+/* Sample card titles look like headings but are not part of the page
+   outline (they sit between the h1 and the first h2). */
+.landing-sheet-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: var(--fs-18);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.01em;
 }
 
 .landing-sheet-price {

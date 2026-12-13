@@ -19,6 +19,7 @@ import {
   type MyApplication,
   type Task,
   useMyApplications,
+  resultsCountText,
   withdrawConfirmText,
 } from "../services/tasks";
 
@@ -30,6 +31,8 @@ type Mode = "all" | "matching";
  * more, so the heading must not present 20 as the total.
  */
 const TASKS_PAGE_SIZE = 20;
+
+const TASKS_LOAD_ERROR = "Topshiriqlarni yuklab bo'lmadi. Qayta urinib ko'ring.";
 
 function openTasksText(count: number): string {
   return count >= TASKS_PAGE_SIZE
@@ -76,7 +79,8 @@ export default function Tasks() {
       api
         .get<Task[] | { items?: Task[] }>("/tasks/")
         .then((data) => setTasks(Array.isArray(data) ? data : data.items || []))
-        .catch((err) => setError(errorMessage(err, "Topshiriqlarni yuklab bo'lmadi.")))
+        // One plain sentence whatever the cause; "Qayta urinish" sits under it.
+        .catch(() => setError(TASKS_LOAD_ERROR))
         .finally(() => setLoading(false)),
     []
   );
@@ -202,9 +206,12 @@ export default function Tasks() {
           <div className="page-band-inner">
             <div>
               <h1>Topshiriqlar</h1>
-              <p className="page-band-sub">
-                {loading && tasks.length === 0 ? "Yuklanmoqda..." : openTasksText(tasks.length)}
-              </p>
+              {/* No count while the list failed to load: "0 ta" would be wrong. */}
+              {!(error && mode === "all") && (
+                <p className="page-band-sub">
+                  {loading && tasks.length === 0 ? "Yuklanmoqda..." : openTasksText(tasks.length)}
+                </p>
+              )}
             </div>
             <Button
               variant="secondary"
@@ -307,7 +314,13 @@ export default function Tasks() {
           )}
         </aside>
 
-        <section className="tasks-results" aria-live="polite" aria-busy={loading}>
+        <section className="tasks-results">
+          {/* The only live region of the list: screen readers hear the count
+              after a load or a filter change, not every card again. Kept in
+              the DOM (empty while loading) so the change is announced. */}
+          <p className="visually-hidden" role="status" aria-live="polite">
+            {loading || error ? "" : resultsCountText(filteredTasks.length, mode === "matching")}
+          </p>
           {mode === "matching" && !loading && !error && (
             <p className="tasks-matching-note">
               <Sparkles size={18} aria-hidden="true" />
@@ -315,7 +328,7 @@ export default function Tasks() {
             </p>
           )}
 
-          {mine.error && <p className="notice notice-error">{mine.error}</p>}
+          {mine.error && <p className="notice notice-error" role="alert">{mine.error}</p>}
           {actionError && <p className="notice notice-error" role="alert">{actionError}</p>}
 
           {loading ? (
@@ -323,7 +336,7 @@ export default function Tasks() {
           ) : error ? (
             <EmptyState
               tone="error"
-              title="Yuklab bo'lmadi"
+              title={mode === "matching" ? "Yuklab bo'lmadi" : "Ro'yxat ochilmadi"}
               action={
                 <>
                   {mode === "matching" && needsSkills && (

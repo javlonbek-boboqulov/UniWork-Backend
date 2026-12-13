@@ -1,31 +1,37 @@
 
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Dashboard from "./pages/Dashboard";
-import CompanyDashboard from "./pages/CompanyDashboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import CreateTask from "./pages/CreateTask";
-import EditTask from "./pages/EditTask";
-import TaskApplications from "./pages/TaskApplications";
-import Tasks from "./pages/Tasks";
-import TaskDetails from "./pages/TaskDetails";
-import Applications from "./pages/Applications";
-import Earnings from "./pages/Earnings";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
+// Each page is its own chunk, loaded when its route is first opened.
+const Home = lazy(() => import("./pages/Home"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const CompanyDashboard = lazy(() => import("./pages/CompanyDashboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const CreateTask = lazy(() => import("./pages/CreateTask"));
+const EditTask = lazy(() => import("./pages/EditTask"));
+const TaskApplications = lazy(() => import("./pages/TaskApplications"));
+const Tasks = lazy(() => import("./pages/Tasks"));
+const TaskDetails = lazy(() => import("./pages/TaskDetails"));
+const Applications = lazy(() => import("./pages/Applications"));
+const Earnings = lazy(() => import("./pages/Earnings"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Settings = lazy(() => import("./pages/Settings"));
 
+import LiveAnnouncer from "./components/LiveAnnouncer";
+import PageLoader from "./components/PageLoader";
 import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
 import { setUnauthorizedHandler } from "./services/api";
+import { routeTitle } from "./services/pageTitle";
+import { focusPageHeading } from "./services/routeFocus";
 
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -50,10 +56,46 @@ function UnauthorizedRedirect() {
   return null;
 }
 
+// Every route gets its own tab title ("Sahifa nomi — UniWork"). A page
+// that learns a more specific name later (a task) overrides it itself.
+function RouteTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = routeTitle(pathname);
+  }, [pathname]);
+
+  return null;
+}
+
+// When the pathname changes (not on the first load, not on ?query or
+// #hash changes), focus goes to the new page's heading.
+function RouteFocus() {
+  const { pathname } = useLocation();
+  // The pathname the app opened on; null once the user has navigated, so a
+  // later return to that same page moves focus too. (StrictMode runs the
+  // effect twice only on mount, where this returns early both times.)
+  const firstLoad = useRef<string | null>(pathname);
+
+  useEffect(() => {
+    if (firstLoad.current === pathname) return;
+    firstLoad.current = null;
+    return focusPageHeading();
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <UnauthorizedRedirect />
+      <RouteTitle />
+      <RouteFocus />
+      <LiveAnnouncer />
+      {/* Public pages wait here; signed-in pages wait inside the layout
+          (components/DashboardLayout), so the header stays on screen. */}
+      <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Ommaviy sahifalar */}
         <Route path="/" element={<Home />} />
@@ -101,6 +143,7 @@ export default function App() {
         {/* Noma'lum manzillar */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

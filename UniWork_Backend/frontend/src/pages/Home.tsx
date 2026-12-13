@@ -84,7 +84,7 @@ function SampleSheets() {
     <div className="landing-desk" aria-label="Namuna: topshiriq kartalari shunday ko'rinadi">
       <article className="sheet landing-sheet landing-sheet-one sheet-drop" style={{ "--drop-delay": ".15s" } as React.CSSProperties}>
         <span className="landing-sheet-note">Namuna</span>
-        <h3>Landing sahifa uchun mobil dizayn</h3>
+        <p className="landing-sheet-title">Landing sahifa uchun mobil dizayn</p>
         <p className="landing-sheet-price">{formatPrice(120)}</p>
         <div className="landing-sheet-tags">
           <Tag>{categoryLabel("design")}</Tag>
@@ -93,13 +93,13 @@ function SampleSheets() {
       </article>
       <article className="sheet landing-sheet landing-sheet-two sheet-drop" style={{ "--drop-delay": ".35s" } as React.CSSProperties}>
         <span className="landing-sheet-note">Namuna</span>
-        <h3>API uchun avtomatik testlar</h3>
+        <p className="landing-sheet-title">API uchun avtomatik testlar</p>
         <p className="landing-sheet-price">{formatPrice(180)}</p>
         <div className="landing-sheet-tags">
           <Tag>{categoryLabel("testing")}</Tag>
           <Tag tone="red">{daysLabel(3)}</Tag>
         </div>
-        <Stamp status="accepted" animate className="landing-stamp" />
+        <Stamp status="accepted" animate announce={false} className="landing-stamp" />
       </article>
     </div>
   );

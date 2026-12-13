@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   companyTaskCounts,
   countByStatus,
+  dashboardMatches,
   ledgerRows,
   ledgerTotals,
   nextStep,
@@ -86,5 +87,33 @@ describe("company tasks", () => {
   it("puts tasks waiting for review first and keeps the rest in order", () => {
     const tasks = [companyTask(1, "open", 0), companyTask(2, "completed", 0), companyTask(3, "open", 4), companyTask(4, "open", 0)];
     expect(sortCompanyTasks(tasks).map((task) => task.id)).toEqual([3, 1, 2, 4]);
+  });
+});
+
+describe("dashboardMatches", () => {
+  const task = (id: number, match_score: number) => ({ id, match_score });
+
+  it("leaves out tasks the student already applied to", () => {
+    const result = dashboardMatches([task(5, 33), task(6, 33), task(3, 33), task(4, 20)], [{ task_id: 5 }, { task_id: 1 }]);
+    expect(result.tasks.map((t) => t.id)).toEqual([6, 3, 4]);
+  });
+
+  it("leaves out tasks that share no skill with the profile", () => {
+    expect(dashboardMatches([task(1, 33), task(2, 0)], []).tasks.map((t) => t.id)).toEqual([1]);
+  });
+
+  it("keeps at most three", () => {
+    expect(dashboardMatches([1, 2, 3, 4, 5].map((id) => task(id, 50)), []).tasks).toHaveLength(3);
+  });
+
+  it("hides the percentage when every row has the same one", () => {
+    expect(dashboardMatches([task(1, 33), task(2, 33)], []).showScore).toBe(false);
+    expect(dashboardMatches([task(1, 33)], []).showScore).toBe(false);
+    expect(dashboardMatches([task(1, 66), task(2, 33)], []).showScore).toBe(true);
+  });
+
+  it("decides on the rows that are shown", () => {
+    // 66 is dropped (applied), so the remaining equal scores are hidden.
+    expect(dashboardMatches([task(1, 66), task(2, 33), task(3, 33)], [{ task_id: 1 }]).showScore).toBe(false);
   });
 });

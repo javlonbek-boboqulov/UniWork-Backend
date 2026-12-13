@@ -211,8 +211,8 @@
     display: none;
   }
 
-  /* Students use the tab bar; companies and admins get a scrolling row. */
-  .app-nav-student {
+  /* Students and companies use the tab bar; admins keep their short row. */
+  .app-nav-tabbed {
     display: none;
   }
 
@@ -270,7 +270,7 @@
     inset: auto 0 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(var(--tabs, 4), 1fr);
     border-top: 2px solid var(--ink);
     background: var(--surface);
     padding-bottom: env(safe-area-inset-bottom);
@@ -286,6 +286,17 @@
     font-size: var(--fs-13);
     font-weight: 600;
     text-decoration: none;
+  }
+
+  /* button.app-tab: "Yangi topshiriq" for a company that is not approved yet. */
+  button.app-tab {
+    border: 0;
+    background: none;
+    font: inherit;
+  }
+
+  button.app-tab:disabled {
+    cursor: not-allowed;
   }
 
   .app-tab.active {

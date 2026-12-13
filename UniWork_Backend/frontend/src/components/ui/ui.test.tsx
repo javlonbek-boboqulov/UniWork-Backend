@@ -36,14 +36,16 @@ describe("Stamp", () => {
     expect(Object.keys(expected).sort()).toEqual(Object.keys(stampInfo).sort());
   });
 
-  it("plays and announces only when animate is set", () => {
+  it("plays only when animate is set", () => {
     const still = html(<Stamp status="accepted" />);
     expect(still).not.toContain("stamp-animate");
-    expect(still).not.toContain('role="status"');
 
     const fresh = html(<Stamp status="accepted" animate />);
     expect(fresh).toContain("stamp-animate");
-    expect(fresh).toContain('role="status"');
+  });
+
+  it("is not a live region itself: the app's status region reads it out", () => {
+    expect(html(<Stamp status="accepted" animate />)).not.toContain('role="status"');
   });
 
   it("accepts a custom label", () => {

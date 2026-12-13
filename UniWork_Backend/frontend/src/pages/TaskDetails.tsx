@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SearchX } from "lucide-react";
 
 import ApplicationState from "../components/ApplicationState";
 import QuickApply from "../components/QuickApply";
 import { ButtonLink, EmptyState, Loader, Tag } from "../components/ui";
-import { api, errorMessage } from "../services/api";
+import { ApiError, api, errorMessage } from "../services/api";
 import { revealAndFocus } from "../services/reveal";
 import { useCurrentUser } from "../services/currentUser";
+import { useDocumentTitle } from "../services/useDocumentTitle";
 import {
   categoryLabel,
   daysLabel,
@@ -34,19 +35,23 @@ export default function TaskDetails() {
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notFound, setNotFound] = useState(false);
   const [formError, setFormError] = useState("");
   const [fresh, setFresh] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
 
   const mine = useMyApplications(isStudent);
   const application = task ? mine.byTask.get(task.id) : undefined;
+  useDocumentTitle(notFound ? "Topshiriq topilmadi" : task?.title);
 
   useEffect(() => {
     async function loadTask() {
       try {
         setTask(await api.get<Task>(`/tasks/${taskId}`));
       } catch (err) {
-        setError(errorMessage(err, "Topshiriqni yuklab bo'lmadi."));
+        // A missing task is an ordinary answer, not a failure: shown calmly below.
+        if (err instanceof ApiError && err.status === 404) setNotFound(true);
+        else setError(errorMessage(err, "Topshiriqni yuklab bo'lmadi."));
       } finally {
         setLoading(false);
       }
@@ -90,6 +95,24 @@ export default function TaskDetails() {
 
   if (loading) {
     return <div className="page-width page-body"><Loader /></div>;
+  }
+
+  if (notFound) {
+    return (
+      <div className="page-width page-body">
+        <EmptyState
+          icon={<SearchX size={24} />}
+          title="Bu topshiriq topilmadi"
+          action={
+            <ButtonLink to={backPath} variant="primary">
+              {isStudent ? "Barcha topshiriqlar" : "Topshiriqlarimga qaytish"}
+            </ButtonLink>
+          }
+        >
+          U o'chirilgan yoki havola noto'g'ri bo'lishi mumkin.
+        </EmptyState>
+      </div>
+    );
   }
 
   if (error || !task) {
@@ -189,6 +212,7 @@ export default function TaskDetails() {
                 <QuickApply
                   task={task}
                   idPrefix="apply"
+                  paymentNote
                   onApplied={applied}
                   onConflict={(message) => {
                     setFormError(message);

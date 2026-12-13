@@ -6,6 +6,7 @@ import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { ButtonLink, EmptyState, Loader, Tag, type TagTone } from "../components/ui";
 import { api, errorMessage } from "../services/api";
+import { DONE_WORK_LABEL, DONE_WORK_NOTE, PAYMENT_DIRECT } from "../services/application";
 import { type LedgerState, ledgerRows, ledgerTotals } from "../services/cabinet";
 import { formatDate, formatPrice } from "../services/labels";
 import type { StudentApplication } from "../services/tasks";
@@ -34,7 +35,10 @@ export default function Earnings() {
 
   return (
     <>
-      <PageBand title="Daromad daftari" sub="Qabul qilingan ishlaringiz va ularning byudjeti bitta ro'yxatda." />
+      <PageBand
+        title="Daromad daftari"
+        sub={`Qabul qilingan ishlaringiz bitta ro'yxatda. ${DONE_WORK_NOTE}`}
+      />
 
       <div className="page-width page-body cabinet-stack">
         {loading ? (
@@ -45,10 +49,10 @@ export default function Earnings() {
           <>
             <StatStrip
               raised
-              label="Daromad jamlanmasi"
+              label="Ishlar summasi"
               items={[
-                { label: "Bajarilgan ishlar", value: formatPrice(totals.completed) },
-                { label: "Jarayondagi ishlar", value: formatPrice(totals.inProgress), tone: "amber" },
+                { label: DONE_WORK_LABEL, value: formatPrice(totals.completed) },
+                { label: "Jarayondagi ishlar summasi", value: formatPrice(totals.inProgress), tone: "amber" },
                 { label: "Faol topshiriqlar", value: totals.activeCount },
               ]}
             />
@@ -78,10 +82,10 @@ export default function Earnings() {
                     <tbody>
                       {rows.map((row) => (
                         <tr key={row.id}>
-                          <td>{formatDate(row.date)}</td>
-                          <td><Link to={`/tasks/${row.taskId}`}>{row.title}</Link></td>
-                          <td>{row.company}</td>
-                          <td><Tag tone={STATE_TAG[row.state].tone}>{STATE_TAG[row.state].label}</Tag></td>
+                          <td className="ledger-date">{formatDate(row.date)}</td>
+                          <td className="ledger-title"><Link to={`/tasks/${row.taskId}`}>{row.title}</Link></td>
+                          <td className="ledger-company">{row.company}</td>
+                          <td className="ledger-state"><Tag tone={STATE_TAG[row.state].tone}>{STATE_TAG[row.state].label}</Tag></td>
                           <td className={`num ledger-amount ledger-${row.state}`}>{formatPrice(row.amount)}</td>
                         </tr>
                       ))}
@@ -101,7 +105,7 @@ export default function Earnings() {
               <h2 id="explain-title">Holatlar nimani bildiradi</h2>
               <p><strong>Ish jarayonda</strong>: arizangiz qabul qilingan, kompaniya natijani kutmoqda.</p>
               <p><strong>Bajarildi</strong>: kompaniya topshiriqni yakunladi. Summa topshiriq byudjeti.</p>
-              <p><strong>Onlayn to'lov</strong>: hali ulanmagan. To'lov kompaniya bilan to'g'ridan-to'g'ri kelishiladi.</p>
+              <p><strong>Onlayn to'lov</strong>: hali ulanmagan. {PAYMENT_DIRECT}</p>
             </section>
           </>
         )}

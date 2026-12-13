@@ -6,6 +6,7 @@ import PageBand from "../components/PageBand";
 import { Button, EmptyState, Loader, Stamp, Tag } from "../components/ui";
 import { api, errorMessage } from "../services/api";
 import { countByStatus } from "../services/cabinet";
+import { useDocumentTitle } from "../services/useDocumentTitle";
 import { studyInfo } from "../services/profileOptions";
 import { daysLabel, formatDate, formatPrice, splitSkills, taskStatusLabel } from "../services/labels";
 import type { ApplicationStatus } from "../services/statuses";
@@ -63,6 +64,7 @@ export default function TaskApplications() {
   const [completing, setCompleting] = useState(false);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [taskFresh, setTaskFresh] = useState(false);
+  useDocumentTitle(task ? `Arizalar: ${task.title}` : null);
   const previous = useRef<Map<number, ApplicationStatus>>(new Map());
 
   // Sets state only after the requests answer (see reload). Statuses that
