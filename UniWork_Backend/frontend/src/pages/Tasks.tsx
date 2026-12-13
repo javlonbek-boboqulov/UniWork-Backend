@@ -19,6 +19,7 @@ import {
   type MyApplication,
   type Task,
   useMyApplications,
+  resultsCountText,
   withdrawConfirmText,
 } from "../services/tasks";
 
@@ -313,7 +314,13 @@ export default function Tasks() {
           )}
         </aside>
 
-        <section className="tasks-results" aria-live="polite" aria-busy={loading}>
+        <section className="tasks-results">
+          {/* The only live region of the list: screen readers hear the count
+              after a load or a filter change, not every card again. Kept in
+              the DOM (empty while loading) so the change is announced. */}
+          <p className="visually-hidden" role="status" aria-live="polite">
+            {loading || error ? "" : resultsCountText(filteredTasks.length, mode === "matching")}
+          </p>
           {mode === "matching" && !loading && !error && (
             <p className="tasks-matching-note">
               <Sparkles size={18} aria-hidden="true" />
@@ -321,7 +328,7 @@ export default function Tasks() {
             </p>
           )}
 
-          {mine.error && <p className="notice notice-error">{mine.error}</p>}
+          {mine.error && <p className="notice notice-error" role="alert">{mine.error}</p>}
           {actionError && <p className="notice notice-error" role="alert">{actionError}</p>}
 
           {loading ? (
