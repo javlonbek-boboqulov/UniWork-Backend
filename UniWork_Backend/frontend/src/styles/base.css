@@ -69,6 +69,13 @@ svg {
   outline-offset: 2px;
 }
 
+/* A heading focused after a route change is a reading position, not a
+   control: no focus ring around a headline. */
+h1[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* Browser autofill keeps the paper look instead of yellow/blue. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

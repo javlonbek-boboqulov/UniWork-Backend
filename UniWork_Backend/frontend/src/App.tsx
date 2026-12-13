@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -28,6 +28,7 @@ import Settings from "./pages/Settings";
 import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
 import { setUnauthorizedHandler } from "./services/api";
 import { routeTitle } from "./services/pageTitle";
+import { focusPageHeading } from "./services/routeFocus";
 
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -64,11 +65,33 @@ function RouteTitle() {
   return null;
 }
 
+// When the pathname changes (not on the first load, not on ?query or
+// #hash changes), focus goes to the new page's heading.
+function RouteFocus() {
+  const { pathname } = useLocation();
+  const shown = useRef(pathname);
+
+  useEffect(() => {
+    const before = shown.current;
+    if (before === pathname) return;
+    shown.current = pathname;
+    const stop = focusPageHeading();
+    return () => {
+      stop();
+      // StrictMode runs effects twice; let the second run try again.
+      shown.current = before;
+    };
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <UnauthorizedRedirect />
       <RouteTitle />
+      <RouteFocus />
       <Routes>
         {/* Ommaviy sahifalar */}
         <Route path="/" element={<Home />} />
