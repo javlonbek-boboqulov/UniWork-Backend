@@ -1006,6 +1006,13 @@ select.input {
   font-weight: 600;
 }
 
+/* A file input is as wide as its "Choose file / No file chosen" text,
+   which pushed the whole admin column past a 390px screen. */
+.registry .file-input {
+  width: 100%;
+  min-width: 0;
+}
+
 .registry-result {
   display: grid;
   gap: 10px;
