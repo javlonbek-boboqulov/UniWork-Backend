@@ -32,8 +32,14 @@ export type MyApplication = {
   created_at?: string;
 };
 
+/** The withdraw confirmation: says plainly that the application cannot be sent again. */
 export function withdrawConfirmText(title: string): string {
-  return `"${title}" uchun arizangizni qaytarib olasizmi? Bu amalni ortga qaytarib bo'lmaydi.`;
+  return (
+    `"${title}" uchun arizangizni qaytarib olasizmi?
+
+` +
+    "Qaytarib olingan arizani qayta yuborib bo'lmaydi: bu topshiriqqa boshqa ariza bera olmaysiz."
+  );
 }
 
 /**
