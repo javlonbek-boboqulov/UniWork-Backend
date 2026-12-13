@@ -69,13 +69,17 @@ class ApplicationPublic(BaseModel):
     status: ApplicationStatus
     created_at: datetime
     task: TaskPublic
+    # The other side's email, only once the application is accepted and only
+    # for its two parties (app.services.contacts). Otherwise null.
+    contact_email: str | None = None
 
 
 class ApplicantSummary(BaseModel):
     """What a task owner sees about an applicant.
 
     Deliberately no email or other contact details: the company decides from
-    the profile, and contact happens after acceptance.
+    the profile. After acceptance the email comes in the application's
+    contact_email field instead (app.services.contacts).
     """
     model_config = ConfigDict(from_attributes=True)
 

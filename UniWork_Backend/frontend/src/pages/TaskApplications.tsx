@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileText, RefreshCw } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
+import ContactCard from "../components/ContactCard";
 import PageBand from "../components/PageBand";
 import { Button, EmptyState, Loader, Stamp, Tag } from "../components/ui";
 import { api, errorMessage } from "../services/api";
@@ -28,6 +29,8 @@ type TaskApplication = {
   status: ApplicationStatus;
   created_at: string;
   student: Applicant;
+  /** The student's email, only for the accepted application. */
+  contact_email?: string | null;
 };
 
 const STATUS_TONE: Record<string, string> = { open: "ink", in_progress: "amber", completed: "green", cancelled: "red" };
@@ -47,7 +50,9 @@ function nextStepText(status: string | undefined, pending: number): string {
       ? "Nomzodlarni ko'rib chiqing va bittasini qabul qiling. Qabul qilinganda qolgan kutilayotgan arizalar avtomatik rad etiladi."
       : "Hozircha ko'rib chiqiladigan ariza yo'q. Talabalar ariza yuborishi bilan shu yerda chiqadi.";
   }
-  if (status === "in_progress") return "Ish qabul qilingan nomzodda. Natijani tekshirgach, topshiriqni yakunlang.";
+  if (status === "in_progress") {
+    return "Ish qabul qilingan nomzodda. Uning emaili kartasida: tafsilot va to'lovni kelishing, natijani tekshirgach topshiriqni yakunlang.";
+  }
   if (status === "completed") return "Topshiriq yakunlangan. Talabaning portfoliosida bajarilgan ish sifatida ko'rinadi.";
   return "Topshiriq bekor qilingan. Arizalar faqat ko'rish uchun qoldi.";
 }
@@ -240,6 +245,10 @@ export default function TaskApplications() {
                       <span className="candidate-letter-label">Xat</span>
                       {application.cover_letter?.trim() || "Talaba xabar qoldirmagan."}
                     </blockquote>
+
+                    {application.contact_email && (
+                      <ContactCard email={application.contact_email} viewer="company" taskTitle={task?.title} />
+                    )}
 
                     {application.status === "pending" && (
                       <div className="candidate-actions">

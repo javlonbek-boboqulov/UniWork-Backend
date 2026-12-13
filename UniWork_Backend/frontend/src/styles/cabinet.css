@@ -820,3 +820,42 @@ select.input {
   font-size: var(--fs-14);
   font-weight: 600;
 }
+
+/* ---------- Contact after acceptance (components/ContactCard) ---------- */
+.contact-card {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 2px solid var(--green);
+  border-radius: var(--radius-control);
+  background: var(--green-soft);
+}
+
+.contact-card-label {
+  margin: 0;
+  color: var(--green-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.contact-card-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  max-width: 100%;
+  color: var(--ink);
+  font-weight: 600;
+  /* A long address wraps instead of pushing the card wider on phones. */
+  overflow-wrap: anywhere;
+}
+
+.contact-card-email span {
+  min-width: 0;
+  text-decoration: underline;
+}
+
+.contact-card-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--fs-14);
+}

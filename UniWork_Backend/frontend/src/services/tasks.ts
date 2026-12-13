@@ -30,6 +30,8 @@ export type MyApplication = {
   status: ApplicationStatus;
   cover_letter?: string | null;
   created_at?: string;
+  /** The company's email, only once this application is accepted. */
+  contact_email?: string | null;
 };
 
 /** The withdraw confirmation: says plainly that the application cannot be sent again. */

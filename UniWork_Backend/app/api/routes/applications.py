@@ -13,6 +13,7 @@ from app.schemas.task import (
     ApplicationStatusUpdate,
     TaskApplicationPublic,
 )
+from app.services.contacts import contact_email_for
 from app.services.application_workflow import (
     ApplicationNotFound,
     TransitionConflict,
@@ -24,6 +25,14 @@ from app.services.application_workflow import (
 router = APIRouter()
 
 DUPLICATE_APPLICATION_MESSAGE = "Siz bu topshiriqqa allaqachon ariza bergansiz."
+
+
+def _public(application: TaskApplication, viewer: User, schema=ApplicationPublic):
+    """The response for `viewer`, with contact_email filled in only where
+    app.services.contacts allows it."""
+    return schema.model_validate(application).model_copy(
+        update={"contact_email": contact_email_for(application, viewer)}
+    )
 
 
 @router.post("/tasks/{task_id}", response_model=ApplicationPublic, status_code=status.HTTP_201_CREATED)
@@ -101,7 +110,7 @@ def my_applications(
         .order_by(TaskApplication.created_at.desc())
     )
 
-    return db.scalars(query).all()
+    return [_public(application, current_user) for application in db.scalars(query).all()]
 
 
 @router.get("/tasks/{task_id}", response_model=list[TaskApplicationPublic])
@@ -125,7 +134,10 @@ def task_applications(
         .where(TaskApplication.task_id == task_id)
         .order_by(TaskApplication.created_at.desc(), TaskApplication.id.desc())
     )
-    return db.scalars(query).all()
+    return [
+        _public(application, current_user, TaskApplicationPublic)
+        for application in db.scalars(query).all()
+    ]
 
 
 WORKFLOW_HTTP_STATUS = {
@@ -140,11 +152,13 @@ def _apply_transition(
     application_id: int,
     target: ApplicationStatus,
     user: User,
-) -> TaskApplication:
+) -> ApplicationPublic:
     try:
-        return change_application_status(db, application_id, target, user)
+        application = change_application_status(db, application_id, target, user)
     except WorkflowError as exc:
         raise HTTPException(status_code=WORKFLOW_HTTP_STATUS[type(exc)], detail=exc.message)
+    # Accepting answers with the student's email right away (for the owner).
+    return _public(application, user)
 
 
 @router.patch("/{application_id}/status", response_model=ApplicationPublic)
