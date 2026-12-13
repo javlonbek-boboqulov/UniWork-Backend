@@ -103,7 +103,13 @@ export default function Profile() {
     }
   }
 
-  const checklist = profileChecklist({ full_name: fullName, skills: joinSkills(skills), bio });
+  const checklist = profileChecklist({
+    full_name: fullName,
+    skills: joinSkills(skills),
+    bio,
+    university,
+    study_year: studyYear ? Number(studyYear) : null,
+  });
   const starters = isStudent
     ? bioStarters({ university, studyYear: studyYear ? Number(studyYear) : null, skills })
     : [];

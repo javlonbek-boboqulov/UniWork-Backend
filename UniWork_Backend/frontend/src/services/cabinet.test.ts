@@ -45,8 +45,17 @@ describe("profileChecklist and nextStep", () => {
 
   it("marks what is done", () => {
     const checks = profileChecklist({ full_name: "Aziza", skills: "Python, SQL", bio: null });
-    expect(checks.map((check) => check.done)).toEqual([true, true, false]);
-    expect(checks[1].label).toBe("Ko'nikmalar (2 ta)");
+    expect(checks.map((check) => check.done)).toEqual([true, false, true, false]);
+    expect(checks[2].label).toBe("Ko'nikmalar (2 ta)");
+  });
+
+  it("counts university and year as one item, done only with both", () => {
+    const study = (university: string | null, study_year: number | null) =>
+      profileChecklist({ full_name: "Aziza", university, study_year })[1];
+    expect(study("TATU", 3)).toEqual({ label: "Universitet va kurs (3-kurs · TATU)", done: true });
+    expect(study("TATU", null)).toEqual({ label: "Kurs ko'rsatilmagan", done: false });
+    expect(study(null, 5)).toEqual({ label: "Universitet ko'rsatilmagan", done: false });
+    expect(study("  ", null)).toEqual({ label: "Universitet va kurs ko'rsatilmagan", done: false });
   });
 });
 
