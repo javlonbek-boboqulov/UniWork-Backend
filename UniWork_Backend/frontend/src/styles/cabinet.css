@@ -1040,3 +1040,89 @@ select.input {
   padding-top: 12px;
   border-top: 1.5px dashed var(--rule);
 }
+
+/* The comparison inside a company's review (components/AdminCompanyReview). */
+.registry-check {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.registry-check-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.registry-check-head h3 {
+  margin: 0;
+  font-size: var(--fs-16);
+}
+
+.registry-check-note {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.registry-check .muted {
+  margin: 0;
+}
+
+.registry-fields {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registry-field {
+  min-width: 0;
+  padding: 10px 0;
+  border-top: 1.5px dashed var(--rule);
+}
+
+/* A field that disagrees gets an amber margin line, like a teacher's mark. */
+.registry-field-mismatch {
+  padding-left: 10px;
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+
+.registry-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.registry-field-label {
+  font-weight: 700;
+}
+
+.registry-field-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 16px;
+  margin: 6px 0 0;
+}
+
+.registry-field-values div {
+  min-width: 0;
+}
+
+.registry-field-values dt {
+  color: var(--ink-muted);
+  font-size: var(--fs-13);
+}
+
+.registry-field-values dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}

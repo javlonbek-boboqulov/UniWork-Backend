@@ -1,10 +1,78 @@
 import { useEffect, useState } from "react";
 import { Copy, Download, ExternalLink } from "lucide-react";
 
-import { Button, Loader, TextArea } from "./ui";
+import { Button, Loader, Tag, TextArea } from "./ui";
 import { api, documentExtension, downloadBlob, errorMessage } from "../services/api";
 import { type CompanyVerification, REGISTRY_LINKS, formatFileSize } from "../services/companyVerification";
 import { formatDate } from "../services/labels";
+import {
+  CHECK_MARK,
+  REGISTRY_FIELDS,
+  type RegistryCheck,
+  type RegistryField,
+  approveConfirmText,
+  overallVerdict,
+  registryStatusLabel,
+} from "../services/registry";
+
+/** The admin's view also carries the register comparison. */
+type AdminVerification = CompanyVerification & { registry_check: RegistryCheck };
+
+/** What the company wrote and what the register says, per field. */
+function fieldValues(verification: AdminVerification, key: RegistryField): [string, string] {
+  const entry = verification.registry_check.entry;
+  switch (key) {
+    case "registered_on":
+      return [formatDate(verification.registered_on), entry ? formatDate(entry.registered_on) : "—"];
+    case "status":
+      // The form has no status: only the register says whether it is active.
+      return ["—", entry ? registryStatusLabel(entry.status) : "—"];
+    case "legal_address":
+      return [verification.legal_address, entry?.legal_address ?? "—"];
+    default:
+      return [verification[key], entry ? entry[key] : "—"];
+  }
+}
+
+function RegistryComparison({ verification }: { verification: AdminVerification }) {
+  const check = verification.registry_check;
+  const verdict = overallVerdict(check);
+  const titleId = `registry-check-${verification.company_id}`;
+  return (
+    <section className="registry-check" aria-labelledby={titleId}>
+      <div className="registry-check-head">
+        <h3 id={titleId}>Reyestr bilan solishtirish</h3>
+        <Tag tone={verdict.tone}>{verdict.label}</Tag>
+      </div>
+      <p className={check.overall === "match" ? "muted" : "registry-check-note"}>{verdict.text}</p>
+      {check.entry && (
+        <ul className="registry-fields">
+          {REGISTRY_FIELDS.map(({ key, label }) => {
+            const mark = CHECK_MARK[check.fields[key]];
+            const [ours, theirs] = fieldValues(verification, key);
+            return (
+              <li key={key} className={`registry-field registry-field-${check.fields[key]}`}>
+                <div className="registry-field-head">
+                  <span className="registry-field-label">{label}</span>
+                  <Tag tone={mark.tone}>
+                    <span aria-hidden="true">{mark.sign}</span> {mark.label}
+                  </Tag>
+                </div>
+                <dl className="registry-field-values">
+                  <div><dt>Arizada</dt><dd>{ours}</dd></div>
+                  <div><dt>Reyestrda</dt><dd>{theirs}</dd></div>
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {check.entry && (
+        <p className="muted">Manba: {check.entry.source}, {formatDate(check.entry.imported_at)}.</p>
+      )}
+    </section>
+  );
+}
 
 const MIN_REASON = 10;
 
@@ -21,7 +89,7 @@ type Props = {
  * company will see.
  */
 export default function AdminCompanyReview({ companyId, companyName, status, onDecided }: Props) {
-  const [verification, setVerification] = useState<CompanyVerification | null>(null);
+  const [verification, setVerification] = useState<AdminVerification | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reason, setReason] = useState("");
@@ -31,7 +99,7 @@ export default function AdminCompanyReview({ companyId, companyName, status, onD
 
   useEffect(() => {
     api
-      .get<CompanyVerification>(`/users/admin/companies/${companyId}/verification`)
+      .get<AdminVerification>(`/users/admin/companies/${companyId}/verification`)
       .then(setVerification)
       .catch((err) => setError(errorMessage(err, "Arizani yuklab bo'lmadi.")))
       .finally(() => setLoading(false));
@@ -62,7 +130,7 @@ export default function AdminCompanyReview({ companyId, companyName, status, onD
       setError(`Rad etish sababini yozing (kamida ${MIN_REASON} ta belgi): kompaniya uni ko'radi.`);
       return;
     }
-    if (decision === "approved" && !window.confirm(`"${companyName}" kompaniyasini tasdiqlaysizmi? U topshiriq joylay oladi.`)) {
+    if (decision === "approved" && !window.confirm(approveConfirmText(companyName, verification?.registry_check ?? null))) {
       return;
     }
     setBusy(true);
@@ -100,6 +168,8 @@ export default function AdminCompanyReview({ companyId, companyName, status, onD
         )}
         <div><dt>Yuborilgan</dt><dd>{formatDate(verification.submitted_at)}</dd></div>
       </dl>
+
+      <RegistryComparison verification={verification} />
 
       <div className="company-review-checks">
         <Button variant="secondary" size="sm" onClick={download}>
