@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, FileText, House, LogOut, Plus, Settings, UserRound } from "lucide-react";
 
@@ -28,13 +29,25 @@ const NAV: Record<string, NavItem[]> = {
   ],
 };
 
-/** Phone tab bar for students (< 640px). */
-const STUDENT_TABS = [
-  { to: "/dashboard", label: "Bosh sahifa", icon: House },
-  { to: "/tasks", label: "Topshiriqlar", icon: BriefcaseBusiness },
-  { to: "/applications", label: "Arizalarim", icon: FileText },
-  { to: "/profile", label: "Profil", icon: UserRound },
-];
+type Tab = { to: string; label: string; icon: typeof House; end?: boolean; posting?: boolean };
+
+/**
+ * Phone tab bar (< 640px) for students and companies; their header nav is
+ * hidden there. Admins keep the short header row.
+ */
+const TABS: Record<string, Tab[]> = {
+  student: [
+    { to: "/dashboard", label: "Bosh sahifa", icon: House },
+    { to: "/tasks", label: "Topshiriqlar", icon: BriefcaseBusiness },
+    { to: "/applications", label: "Arizalarim", icon: FileText },
+    { to: "/profile", label: "Profil", icon: UserRound },
+  ],
+  company: [
+    { to: "/company/dashboard", label: "Topshiriqlarim", icon: BriefcaseBusiness, end: true },
+    { to: "/company/tasks/new", label: "Yangi topshiriq", icon: Plus, posting: true },
+    { to: "/profile", label: "Profil", icon: UserRound },
+  ],
+};
 
 function navClass({ isActive }: { isActive: boolean }) {
   return `app-nav-link${isActive ? " active" : ""}`;
@@ -47,6 +60,7 @@ export default function DashboardLayout() {
   const role = user.role in NAV ? user.role : "student";
   const isStudent = role === "student";
   const postingBlock = companyPostingBlock(user);
+  const tabs = TABS[role];
   const name = user.full_name || user.email || "Foydalanuvchi";
 
   function logout() {
@@ -55,14 +69,14 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className={`app-shell${isStudent ? " has-tabbar" : ""}`}>
+    <div className={`app-shell${tabs ? " has-tabbar" : ""}`}>
       <a className="skip-link" href="#main">Asosiy qismga o'tish</a>
 
       <header className="app-header grid-paper">
         <div className="app-header-inner page-width">
           <Logo to={homePathFor(role)} />
 
-          <nav className={`app-nav${isStudent ? " app-nav-student" : ""}`} aria-label="Asosiy menyu">
+          <nav className={`app-nav${tabs ? " app-nav-tabbed" : ""}`} aria-label="Asosiy menyu">
             {NAV[role].map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
                 {item.label}
@@ -131,14 +145,22 @@ export default function DashboardLayout() {
         <button type="button" className="app-footer-link" onClick={logout}>Chiqish</button>
       </footer>
 
-      {isStudent && (
-        <nav className="app-tabbar" aria-label="Pastki menyu">
-          {STUDENT_TABS.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={({ isActive }) => `app-tab${isActive ? " active" : ""}`}>
-              <Icon size={22} aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+      {tabs && (
+        <nav className="app-tabbar" aria-label="Pastki menyu" style={{ "--tabs": tabs.length } as CSSProperties}>
+          {tabs.map(({ to, label, icon: Icon, end, posting }) =>
+            posting && postingBlock ? (
+              // Not approved yet: the same tab, switched off, with the reason as its title.
+              <button key={to} type="button" className="app-tab" disabled title={postingBlock.message}>
+                <Icon size={22} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ) : (
+              <NavLink key={to} to={to} end={end} className={({ isActive }) => `app-tab${isActive ? " active" : ""}`}>
+                <Icon size={22} aria-hidden="true" />
+                <span>{label}</span>
+              </NavLink>
+            )
+          )}
         </nav>
       )}
     </div>
