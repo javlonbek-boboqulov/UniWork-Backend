@@ -17,6 +17,7 @@ const ROUTE_NAMES: Array<[RegExp, string]> = [
   [/^\/applications\/?$/, "Arizalarim"],
   [/^\/earnings\/?$/, "Daromad daftari"],
   [/^\/company\/dashboard\/?$/, "Topshiriqlarim"],
+  [/^\/company\/verification\/?$/, "Kompaniyani tasdiqlash"],
   [/^\/company\/tasks\/new\/?$/, "Yangi topshiriq"],
   [/^\/company\/tasks\/[^/]+\/edit\/?$/, "Topshiriqni tahrirlash"],
   [/^\/company\/tasks\/[^/]+\/applications\/?$/, "Arizalar"],

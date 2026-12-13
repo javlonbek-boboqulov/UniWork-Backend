@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, RefreshCw } from "lucide-react";
 
+import AdminCompanyReview from "../components/AdminCompanyReview";
 import AdminPasswordReset from "../components/AdminPasswordReset";
 import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
@@ -17,6 +18,8 @@ interface Company {
   role: string;
   company_status: CompanyStatus | null;
   created_at: string;
+  /** When the company sent its papers; null when it has not yet. */
+  verification_submitted_at: string | null;
 }
 
 type Filter = "pending" | "approved" | "rejected" | "all";
@@ -39,7 +42,7 @@ export default function AdminDashboard() {
   const [filter, setFilter] = useState<Filter>("pending");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
 
   // Sets state only after the request answers (see reload).
@@ -69,23 +72,12 @@ export default function AdminDashboard() {
     fetchCompanies();
   }, [fetchCompanies]);
 
-  async function updateStatus(company: Company, next: "approved" | "rejected") {
-    const action = next === "approved" ? "tasdiqlaysizmi" : "rad etasizmi";
-    if (!window.confirm(`"${company.full_name}" kompaniyasini ${action}?`)) return;
-
-    setUpdatingId(company.id);
-    setError("");
-    try {
-      await api.patch(`/users/admin/companies/${company.id}/status?new_status=${next}`);
-      setCompanies((previous) =>
-        previous.map((item) => (item.id === company.id ? { ...item, company_status: next } : item))
-      );
-      setFresh((previous) => new Set(previous).add(company.id));
-    } catch (err) {
-      setError(errorMessage(err, "Kompaniya holatini yangilab bo'lmadi."));
-    } finally {
-      setUpdatingId(null);
-    }
+  function decided(company: Company, next: CompanyStatus) {
+    setCompanies((previous) =>
+      previous.map((item) => (item.id === company.id ? { ...item, company_status: next } : item))
+    );
+    setFresh((previous) => new Set(previous).add(company.id));
+    setOpenId(null);
   }
 
   const count = (status: CompanyStatus) => companies.filter((company) => company.company_status === status).length;
@@ -96,7 +88,7 @@ export default function AdminDashboard() {
     <>
       <PageBand
         title="Kompaniyalarni tasdiqlash"
-        sub="Tasdiqlangan kompaniya topshiriq joylay oladi."
+        sub="Kompaniya yuborgan guvohnoma va STIR'ni rasmiy reyestrda tekshiring. Tasdiqlangan kompaniya topshiriq joylay oladi."
         actions={
           <Button variant="secondary" iconOnly onClick={reload} disabled={loading} aria-label="Ro'yxatni yangilash" title="Yangilash">
             <RefreshCw size={20} aria-hidden="true" />
@@ -137,7 +129,7 @@ export default function AdminDashboard() {
           <ul className="row-list">
             {visible.map((company) => {
               const status = company.company_status ? STATUS[company.company_status] : null;
-              const busy = updatingId === company.id;
+              const open = openId === company.id;
               return (
                 <li key={company.id} className="sheet company-row">
                   <div className="company-row-main">
@@ -151,17 +143,22 @@ export default function AdminDashboard() {
                     {status?.label ?? "Holat yo'q"}
                   </span>
                   <div className="company-row-actions">
-                    {company.company_status !== "rejected" && (
-                      <Button variant="danger" size="sm" onClick={() => updateStatus(company, "rejected")} disabled={busy}>
-                        Rad etish
+                    {company.verification_submitted_at ? (
+                      <Button variant={open ? "ghost" : "secondary"} size="sm" onClick={() => setOpenId(open ? null : company.id)} aria-expanded={open}>
+                        {open ? "Yopish" : "Arizani ko'rish"}
                       </Button>
-                    )}
-                    {company.company_status !== "approved" && (
-                      <Button variant="accent" size="sm" onClick={() => updateStatus(company, "approved")} disabled={busy}>
-                        Tasdiqlash
-                      </Button>
+                    ) : (
+                      <span className="muted">Ariza yuborilmagan</span>
                     )}
                   </div>
+                  {open && (
+                    <AdminCompanyReview
+                      companyId={company.id}
+                      companyName={company.full_name}
+                      status={company.company_status}
+                      onDecided={(decision) => decided(company, decision)}
+                    />
+                  )}
                 </li>
               );
             })}

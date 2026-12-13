@@ -135,6 +135,10 @@ export type RequestOptions = {
   json?: unknown;
   /** Sent as application/x-www-form-urlencoded (OAuth2 login). */
   form?: URLSearchParams;
+  /** Sent as multipart/form-data (file uploads); the browser sets the boundary. */
+  multipart?: FormData;
+  /** Return the body as a Blob (a downloaded file) instead of JSON. */
+  blob?: boolean;
   /** Use this token instead of the stored one; null sends no token. */
   token?: string | null;
   signal?: AbortSignal;
@@ -156,7 +160,9 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
   const headers: Record<string, string> = { Accept: "application/json" };
   let body: BodyInit | undefined;
 
-  if (options.form) {
+  if (options.multipart) {
+    body = options.multipart;
+  } else if (options.form) {
     headers["Content-Type"] = "application/x-www-form-urlencoded";
     body = options.form;
   } else if (options.json !== undefined) {
@@ -180,6 +186,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
     throw new ApiError(NETWORK_ERROR_MESSAGE, 0);
   }
 
+  if (response.ok && options.blob) return (await response.blob()) as T;
   const data = await readBody(response);
   if (response.ok) return data as T;
 
@@ -216,7 +223,30 @@ export const api = {
     apiRequest<T>(path, { ...options, method: "PATCH", json }),
   delete: <T = void>(path: string, options?: Omit<RequestOptions, "method" | "json" | "form">) =>
     apiRequest<T>(path, { ...options, method: "DELETE" }),
+  upload: <T>(path: string, data: FormData) => apiRequest<T>(path, { method: "POST", multipart: data }),
+  /** A file behind authentication: fetched with the token, returned as a Blob. */
+  file: (path: string) => apiRequest<Blob>(path, { method: "GET", blob: true }),
 };
+
+/**
+ * Saves a fetched file. A download link is used instead of window.open:
+ * opening a tab after an awaited request is blocked as a pop-up.
+ */
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** File extension for a document content type. */
+export function documentExtension(contentType: string): string {
+  return { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg" }[contentType] ?? "bin";
+}
 
 /** Human wording for a Retry-After value, e.g. "3 daqiqa" or "40 soniya". */
 export function formatRetryAfter(seconds: number): string {

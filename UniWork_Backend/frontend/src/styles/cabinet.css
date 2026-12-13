@@ -918,3 +918,83 @@ select.input {
   margin: 0;
   font-size: var(--fs-16);
 }
+
+/* ---------- Company verification (pages/CompanyVerification) ---------- */
+.file-input {
+  min-height: var(--tap);
+  padding: 10px 12px;
+  border: 1.5px dashed var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  max-width: 100%;
+}
+
+.field-invalid .file-input {
+  border-color: var(--red);
+}
+
+.verification-state {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+}
+
+.verification-state h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.verification-state p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.verification-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.verification-summary div {
+  min-width: 0;
+}
+
+.verification-summary dt {
+  color: var(--ink-muted);
+  font-size: var(--fs-13);
+}
+
+.verification-summary dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Admin: company review (components/AdminCompanyReview) ---------- */
+.company-review {
+  display: grid;
+  gap: 14px;
+  flex-basis: 100%;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--rule);
+}
+
+.company-review-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.company-review-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+}

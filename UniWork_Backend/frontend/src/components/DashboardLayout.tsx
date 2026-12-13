@@ -25,6 +25,10 @@ const NAV: Record<string, NavItem[]> = {
     { to: "/company/dashboard", label: "Topshiriqlarim", end: true },
     { to: "/profile", label: "Kompaniya profili" },
   ],
+  // A company before approval sees only its verification form.
+  company_unverified: [
+    { to: "/company/verification", label: "Kompaniyani tasdiqlash", end: true },
+  ],
   admin: [
     { to: "/admin/dashboard", label: "Boshqaruv paneli", end: true },
     { to: "/profile", label: "Profil" },
@@ -60,9 +64,10 @@ export default function DashboardLayout() {
   const { pathname } = useLocation();
   const { user } = useCurrentUser();
 
-  const role = user.role in NAV ? user.role : "student";
-  const isStudent = role === "student";
   const postingBlock = companyPostingBlock(user);
+  const baseRole = user.role in NAV ? user.role : "student";
+  const role = baseRole === "company" && postingBlock ? "company_unverified" : baseRole;
+  const isStudent = role === "student";
   const tabs = TABS[role];
   // Earnings and settings have no tab: the nearest one stays lit.
   const currentTab = activeTab(role, pathname);
@@ -79,7 +84,7 @@ export default function DashboardLayout() {
 
       <header className="app-header grid-paper">
         <div className="app-header-inner page-width">
-          <Logo to={homePathFor(role)} />
+          <Logo to={homePathFor(baseRole)} />
 
           <nav className={`app-nav${tabs ? " app-nav-tabbed" : ""}`} aria-label="Asosiy menyu">
             {NAV[role].map((item) => (
@@ -87,18 +92,7 @@ export default function DashboardLayout() {
                 {item.label}
               </NavLink>
             ))}
-            {role === "company" && postingBlock && (
-              <button
-                type="button"
-                className={buttonClassName({ variant: "accent", size: "sm" }, "app-nav-cta")}
-                disabled
-                title={postingBlock.message}
-              >
-                <Plus size={18} aria-hidden="true" />
-                Yangi topshiriq
-              </button>
-            )}
-            {role === "company" && !postingBlock && (
+            {role === "company" && (
               <NavLink
                 to="/company/tasks/new"
                 className={buttonClassName({ variant: "accent", size: "sm" }, "app-nav-cta")}
