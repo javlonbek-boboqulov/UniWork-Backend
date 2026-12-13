@@ -16,15 +16,16 @@ from app.api.deps import (
 from app.services.login_throttle import Clock, get_clock
 from app.api.company_verification import (
     NOT_SUBMITTED,
+    admin_verification_public,
     document_response,
     document_storage,
     find_verification,
-    verification_public,
 )
 from app.db.session import get_db
 from app.models.company_verification import CompanyVerification
 from app.models.user import User, UserRole
-from app.schemas.company import AdminCompanyRow, CompanyReviewRequest, CompanyVerificationPublic
+from app.schemas.company import AdminCompanyRow, CompanyReviewRequest
+from app.schemas.registry import AdminCompanyVerification
 from app.services.storage import DocumentStorage
 from app.core.security import create_access_token, hash_password, verify_password
 from app.schemas.auth import (
@@ -198,7 +199,7 @@ def _company_or_404(db: Session, company_id: int) -> User:
     return company
 
 
-@router.get("/admin/companies/{company_id}/verification", response_model=CompanyVerificationPublic)
+@router.get("/admin/companies/{company_id}/verification", response_model=AdminCompanyVerification)
 def company_verification(
     company_id: int,
     db: Session = Depends(get_db),
@@ -208,7 +209,7 @@ def company_verification(
     verification = find_verification(db, company.id)
     if not verification:
         raise HTTPException(status_code=404, detail=NOT_SUBMITTED)
-    return verification_public(verification, company)
+    return admin_verification_public(db, verification, company)
 
 
 @router.get("/admin/companies/{company_id}/verification/document")
