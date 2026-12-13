@@ -70,18 +70,15 @@ function RouteTitle() {
 // #hash changes), focus goes to the new page's heading.
 function RouteFocus() {
   const { pathname } = useLocation();
-  const shown = useRef(pathname);
+  // The pathname the app opened on; null once the user has navigated, so a
+  // later return to that same page moves focus too. (StrictMode runs the
+  // effect twice only on mount, where this returns early both times.)
+  const firstLoad = useRef<string | null>(pathname);
 
   useEffect(() => {
-    const before = shown.current;
-    if (before === pathname) return;
-    shown.current = pathname;
-    const stop = focusPageHeading();
-    return () => {
-      stop();
-      // StrictMode runs effects twice; let the second run try again.
-      shown.current = before;
-    };
+    if (firstLoad.current === pathname) return;
+    firstLoad.current = null;
+    return focusPageHeading();
   }, [pathname]);
 
   return null;
