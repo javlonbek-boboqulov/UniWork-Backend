@@ -8,6 +8,7 @@ import { ButtonLink, EmptyState, Loader, Tag } from "../components/ui";
 import { ApiError, api, errorMessage } from "../services/api";
 import { revealAndFocus } from "../services/reveal";
 import { useCurrentUser } from "../services/currentUser";
+import { useDocumentTitle } from "../services/useDocumentTitle";
 import {
   categoryLabel,
   daysLabel,
@@ -41,6 +42,7 @@ export default function TaskDetails() {
 
   const mine = useMyApplications(isStudent);
   const application = task ? mine.byTask.get(task.id) : undefined;
+  useDocumentTitle(notFound ? "Topshiriq topilmadi" : task?.title);
 
   useEffect(() => {
     async function loadTask() {

@@ -5,6 +5,7 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 
@@ -26,6 +27,7 @@ import Settings from "./pages/Settings";
 
 import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
 import { setUnauthorizedHandler } from "./services/api";
+import { routeTitle } from "./services/pageTitle";
 
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -50,10 +52,23 @@ function UnauthorizedRedirect() {
   return null;
 }
 
+// Every route gets its own tab title ("Sahifa nomi — UniWork"). A page
+// that learns a more specific name later (a task) overrides it itself.
+function RouteTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = routeTitle(pathname);
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <UnauthorizedRedirect />
+      <RouteTitle />
       <Routes>
         {/* Ommaviy sahifalar */}
         <Route path="/" element={<Home />} />
