@@ -5,6 +5,7 @@ import {
   commitMultiple,
   commitSingle,
   customValues,
+  otherFieldProblem,
   toggleMultiple,
   toggleSingle,
 } from "../../services/choices";
@@ -68,7 +69,20 @@ export default function ChoiceChips(props: ChoiceChipsProps) {
     if (open) otherInput.current?.focus();
   }, [open]);
 
+  // While the field is open and its text cannot be used, the field is
+  // invalid for the browser too: a form submit stops and fires "invalid"
+  // (handled below) instead of sending the previously selected chip.
+  const problem = open ? otherFieldProblem(draft, validateOther, props.multiple) : null;
+  useEffect(() => {
+    otherInput.current?.setCustomValidity(problem ?? "");
+  }, [problem, open]);
+
   function press(value: string) {
+    if (!props.multiple) {
+      // Pressing a listed option is the choice: the "Boshqa…" field closes.
+      setOpen(false);
+      setOtherError("");
+    }
     if (props.multiple) props.onChange(toggleMultiple(props.value, value));
     else props.onChange(toggleSingle(props.value, value, props.required));
   }
@@ -183,6 +197,13 @@ export default function ChoiceChips(props: ChoiceChipsProps) {
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onOtherKeyDown}
             onBlur={() => commit(draft)}
+            onInvalid={(event) => {
+              // Our message under the field instead of the browser bubble.
+              event.preventDefault();
+              setOtherError(problem ?? "");
+              // Focus the first invalid field only, not every one in turn.
+              if (!document.activeElement?.matches("input:invalid, textarea:invalid")) event.currentTarget.focus();
+            }}
             disabled={disabled}
             {...otherInputProps}
           />

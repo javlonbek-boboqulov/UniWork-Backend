@@ -48,3 +48,21 @@ export function commitMultiple(options: readonly ChoiceOption[], current: readon
   if (value === null || current.some((item) => sameText(item, value))) return [...current];
   return [...current, value];
 }
+
+export const OTHER_EMPTY_MESSAGE = "Qiymatni kiriting yoki maydonni yoping.";
+
+/**
+ * Why the open "Boshqa…" field cannot be submitted as it is, or null.
+ * An empty field on a single choice is a problem: submitting would quietly
+ * send the chip that was selected before. On a multiple choice an empty
+ * field adds nothing, so it is fine.
+ */
+export function otherFieldProblem(
+  text: string,
+  validate?: (text: string) => string | null,
+  multiple = false,
+): string | null {
+  const value = text.trim();
+  if (!value) return multiple ? null : OTHER_EMPTY_MESSAGE;
+  return validate?.(value) ?? null;
+}

@@ -57,6 +57,9 @@ export default function Profile() {
     event.preventDefault();
     setError("");
     setSuccess("");
+    // noValidate hides the browser bubbles, so ask for validity here: an
+    // invalid "Boshqa…" field shows its own message and takes focus.
+    if (!event.currentTarget.checkValidity()) return;
 
     if (fullName.trim().length < 2) {
       setError("Ism kamida 2 ta belgidan iborat bo'lishi kerak.");
