@@ -6,6 +6,7 @@ import { TASK_SKILLS_MAX_LENGTH, joinSkills, normalizeSkills, skillsForCategory 
 import {
   BUDGET_OPTIONS,
   DAYS_OPTIONS,
+  taskFormProblems,
   type TaskFormValues,
   parseWhole,
   validateBudget,
@@ -28,6 +29,7 @@ type TaskFormProps = {
  */
 export default function TaskForm({ initial, submitting, error, actions, onSubmit }: TaskFormProps) {
   const [values, setValues] = useState<TaskFormValues>(initial);
+  const [budgetError, setBudgetError] = useState("");
 
   const skills = normalizeSkills(values.skills_required, { maxLength: TASK_SKILLS_MAX_LENGTH });
 
@@ -40,6 +42,12 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
       className="sheet task-form"
       onSubmit={(event) => {
         event.preventDefault();
+        const problems = taskFormProblems(values);
+        if (problems.budget) {
+          setBudgetError(problems.budget);
+          event.currentTarget.querySelector<HTMLButtonElement>('[aria-labelledby="task-budget-label"] button')?.focus();
+          return;
+        }
         onSubmit({ ...values, title: values.title.trim(), skills_required: values.skills_required.trim() });
       }}
     >
@@ -93,8 +101,13 @@ export default function TaskForm({ initial, submitting, error, actions, onSubmit
         id="task-budget"
         label="Byudjet"
         options={BUDGET_OPTIONS}
-        value={String(values.budget_usd)}
-        onChange={(value) => value && set("budget_usd", parseWhole(value))}
+        value={values.budget_usd === null ? null : String(values.budget_usd)}
+        onChange={(value) => {
+          if (!value) return;
+          set("budget_usd", parseWhole(value));
+          setBudgetError("");
+        }}
+        error={budgetError || undefined}
         otherInputLabel="Byudjet, $"
         otherInputProps={{ inputMode: "numeric", maxLength: 9, placeholder: "Masalan: 250" }}
         validateOther={validateBudget}

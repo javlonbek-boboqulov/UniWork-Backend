@@ -7,7 +7,8 @@ export type TaskFormValues = {
   description: string;
   category: string;
   skills_required: string;
-  budget_usd: number;
+  /** null until the company picks one: money is never chosen for them. */
+  budget_usd: number | null;
   estimated_days: number;
 };
 
@@ -16,7 +17,7 @@ export const EMPTY_TASK_FORM: TaskFormValues = {
   description: "",
   category: "development",
   skills_required: "",
-  budget_usd: 100,
+  budget_usd: null,
   estimated_days: 7,
 };
 
@@ -55,4 +56,11 @@ export function validateTaskDays(text: string): string | null {
 /** "$1 200" or "1200" as typed -> 1200. Call after the validator accepted it. */
 export function parseWhole(text: string): number {
   return Number(text.trim().replace(/[\s$]/g, ""));
+}
+
+export const BUDGET_REQUIRED_MESSAGE = "Byudjetni tanlang.";
+
+/** Why the form cannot be sent yet, by field; empty when it can. */
+export function taskFormProblems(values: TaskFormValues): { budget?: string } {
+  return values.budget_usd === null ? { budget: BUDGET_REQUIRED_MESSAGE } : {};
 }

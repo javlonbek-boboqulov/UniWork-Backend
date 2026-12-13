@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   BUDGET_OPTIONS,
   DAYS_OPTIONS,
+  BUDGET_REQUIRED_MESSAGE,
   EMPTY_TASK_FORM,
   parseWhole,
+  taskFormProblems,
   validateBudget,
   validateTaskDays,
 } from "./taskForm";
@@ -13,7 +15,6 @@ describe("task form choices", () => {
   it("offers the budget and deadline chips, with the defaults among them", () => {
     expect(BUDGET_OPTIONS.map((option) => option.label)).toEqual(["$50", "$100", "$200", "$500"]);
     expect(DAYS_OPTIONS.map((option) => option.label)).toEqual(["3 kun", "7 kun", "14 kun", "30 kun"]);
-    expect(BUDGET_OPTIONS.map((option) => option.value)).toContain(String(EMPTY_TASK_FORM.budget_usd));
     expect(DAYS_OPTIONS.map((option) => option.value)).toContain(String(EMPTY_TASK_FORM.estimated_days));
   });
 });
@@ -43,5 +44,16 @@ describe("parseWhole", () => {
   it("reads typed amounts with a dollar sign or spaces", () => {
     expect(parseWhole("$1 200")).toBe(1200);
     expect(parseWhole(" 250 ")).toBe(250);
+  });
+});
+
+describe("budget is the company's choice", () => {
+  it("starts a new task with no budget selected", () => {
+    expect(EMPTY_TASK_FORM.budget_usd).toBeNull();
+  });
+
+  it("asks for a budget until one is picked", () => {
+    expect(taskFormProblems(EMPTY_TASK_FORM)).toEqual({ budget: BUDGET_REQUIRED_MESSAGE });
+    expect(taskFormProblems({ ...EMPTY_TASK_FORM, budget_usd: 200 })).toEqual({});
   });
 });
