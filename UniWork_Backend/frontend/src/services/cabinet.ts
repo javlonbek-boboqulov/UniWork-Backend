@@ -139,3 +139,24 @@ export function sortCompanyTasks(tasks: CompanyTask[]): CompanyTask[] {
     .sort((a, b) => waiting(a.task) - waiting(b.task) || a.index - b.index)
     .map(({ task }) => task);
 }
+
+/** The dashboard shows this many "Ko'nikmalaringizga mos" tasks. */
+export const DASHBOARD_MATCHES = 3;
+
+/**
+ * Recommendations for the dashboard: tasks that share at least one skill
+ * with the profile (score above 0) and that the student has not applied to
+ * (any status, withdrawn included, since it cannot be sent again), at most
+ * `limit`. The match percentage is shown only when it tells the tasks apart:
+ * the same number on every row says nothing.
+ */
+export function dashboardMatches<T extends { id: number; match_score: number }>(
+  matches: readonly T[],
+  applications: readonly { task_id: number }[],
+  limit = DASHBOARD_MATCHES,
+): { tasks: T[]; showScore: boolean } {
+  const applied = new Set(applications.map((application) => application.task_id));
+  const tasks = matches.filter((task) => task.match_score > 0 && !applied.has(task.id)).slice(0, limit);
+  const showScore = new Set(tasks.map((task) => task.match_score)).size > 1;
+  return { tasks, showScore };
+}
