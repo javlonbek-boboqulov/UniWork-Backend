@@ -463,6 +463,27 @@
   font-weight: 600;
 }
 
+.quick-apply-submit {
+  display: grid;
+  gap: 12px;
+}
+
+/* Task page, desktop: the panel is taller than the screen, so the send
+   bar sticks to the bottom edge with the panel's own background. On
+   phones (one column) it stays in the normal flow. */
+@media (min-width: 961px) {
+  .task-apply .quick-apply-submit {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: -22px;
+    margin-bottom: -22px;
+    padding: 14px 22px 22px;
+    border-top: 1.5px dashed var(--rule);
+    background: var(--surface);
+  }
+}
+
 .task-card-apply {
   margin-top: 18px;
   padding-top: 18px;

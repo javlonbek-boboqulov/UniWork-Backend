@@ -154,12 +154,15 @@ export default function QuickApply({ task, idPrefix, onApplied, onConflict }: Qu
         </Button>
       )}
 
-      {error && <p className="notice notice-error" role="alert">{error}</p>}
-
-      <Button type="submit" variant="accent" block disabled={sending}>
-        <Send size={18} aria-hidden="true" />
-        {sending ? "Yuborilmoqda..." : "Ariza yuborish"}
-      </Button>
+      {/* On the task page this bar stays at the bottom of the screen on
+          desktop (styles/tasks.css), so sending never needs a scroll. */}
+      <div className="quick-apply-submit">
+        {error && <p className="notice notice-error" role="alert">{error}</p>}
+        <Button type="submit" variant="accent" block disabled={sending}>
+          <Send size={18} aria-hidden="true" />
+          {sending ? "Yuborilmoqda..." : "Ariza yuborish"}
+        </Button>
+      </div>
     </form>
   );
 }
