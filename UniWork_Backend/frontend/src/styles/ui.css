@@ -20,10 +20,17 @@
   cursor: pointer;
 }
 
+/* A disabled button still has to be read ("Yangi topshiriq" while the
+   company waits for approval), so no fading: a flat paper button with
+   muted ink (5.5:1) and a dashed line instead of the hard shadow. */
 .btn:disabled,
 .btn[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: var(--rule);
+  background: var(--paper);
+  color: var(--ink-muted);
+  box-shadow: none;
   cursor: not-allowed;
-  opacity: .6;
 }
 
 .btn-primary {
