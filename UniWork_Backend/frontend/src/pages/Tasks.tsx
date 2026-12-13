@@ -429,7 +429,17 @@ export default function Tasks() {
                       </div>
 
                       {applyOpen === task.id && !application && (
-                        <div id={`apply-${task.id}`} className="task-card-apply">
+                        <div
+                          id={`apply-${task.id}`}
+                          className="task-card-apply"
+                          onKeyDown={(event) => {
+                            // A field that handles Escape itself ("Boshqa…") prevents the default.
+                            if (event.key !== "Escape" || event.defaultPrevented) return;
+                            event.preventDefault();
+                            setApplyOpen(null);
+                            document.querySelector<HTMLElement>(`[aria-controls="apply-${task.id}"]`)?.focus();
+                          }}
+                        >
                           <QuickApply
                             task={task}
                             idPrefix={`apply-${task.id}`}
