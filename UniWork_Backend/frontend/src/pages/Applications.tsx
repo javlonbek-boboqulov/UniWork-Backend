@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, RefreshCw } from "lucide-react";
 
+import ContactCard from "../components/ContactCard";
 import PageBand from "../components/PageBand";
 import { Button, ButtonLink, EmptyState, Loader, Stamp } from "../components/ui";
 import { api, errorMessage } from "../services/api";
@@ -134,6 +135,13 @@ export default function Applications() {
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  {application.contact_email && (
+                    <ContactCard
+                      email={application.contact_email}
+                      viewer="student"
+                      taskTitle={application.task?.title}
+                    />
+                  )}
                 </div>
                 <span className="task-price">{formatPrice(application.task?.budget_usd)}</span>
                 <div className="app-row-stamp">

@@ -1,3 +1,4 @@
+import ContactCard from "./ContactCard";
 import { Button, Stamp } from "./ui";
 import type { MyApplication } from "../services/tasks";
 
@@ -7,11 +8,16 @@ type ApplicationStateProps = {
   fresh?: boolean;
   withdrawing?: boolean;
   onWithdraw: (application: MyApplication) => void;
+  taskTitle?: string | null;
 };
 
-/** Stamp for an existing application, plus "Qaytarib olish" while pending. */
-export default function ApplicationState({ application, fresh = false, withdrawing = false, onWithdraw }: ApplicationStateProps) {
+/**
+ * Stamp for an existing application, "Qaytarib olish" while pending, and
+ * the company's email once it is accepted.
+ */
+export default function ApplicationState({ application, fresh = false, withdrawing = false, onWithdraw, taskTitle }: ApplicationStateProps) {
   return (
+    <>
     <div className="application-state">
       <Stamp status={application.status} animate={fresh} />
       {application.status === "pending" && (
@@ -20,5 +26,9 @@ export default function ApplicationState({ application, fresh = false, withdrawi
         </Button>
       )}
     </div>
+    {application.contact_email && (
+      <ContactCard email={application.contact_email} viewer="student" taskTitle={taskTitle} />
+    )}
+    </>
   );
 }

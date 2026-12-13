@@ -201,6 +201,7 @@ export default function TaskDetails() {
                     fresh={fresh}
                     withdrawing={withdrawing}
                     onWithdraw={withdraw}
+                    taskTitle={task.title}
                   />
                   {application.status === "withdrawn" && (
                     <p className="muted task-apply-note">
