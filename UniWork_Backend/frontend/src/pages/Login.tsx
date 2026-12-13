@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { Eye, EyeOff } from "lucide-react";
 
 import AuthShell from "../components/AuthShell";
-import RoleSwitch, { type AccountRole } from "../components/RoleSwitch";
 import { Button, Input } from "../components/ui";
 import {
   ApiError,
@@ -33,7 +32,6 @@ export default function Login() {
   const next = safeNextPath(params.get("next"));
   const registeredEmail = (location.state as { email?: string } | null)?.email ?? "";
 
-  const [role, setRole] = useState<AccountRole>(params.get("role") === "company" ? "company" : "student");
   const [email, setEmail] = useState(registeredEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -64,11 +62,7 @@ export default function Login() {
         token: data.access_token,
       });
 
-      if (profile.role !== role && profile.role !== "admin") {
-        setError("Tanlangan hisob turi mos kelmadi. To'g'ri turini tanlang.");
-        return;
-      }
-
+      // The role comes from the server: no student/company choice here.
       setSession(data.access_token, profile);
       // Back to where the visitor started (e.g. a landing search); the
       // route guards still send other roles to their own home page.
@@ -94,7 +88,6 @@ export default function Login() {
         </p>
       )}
 
-      <RoleSwitch value={role} onChange={setRole} />
 
       <form onSubmit={handleSubmit} className="auth-form">
         <Input
