@@ -441,7 +441,10 @@
   text-transform: uppercase;
 }
 
-/* A whole sentence on a chip wraps inside it instead of widening the row. */
+/* Form chips can hold a whole sentence: on a narrow screen it wraps inside
+   the chip, so it reads left-aligned with room above and below. */
+.choice-field .chip,
+.skill-picker .chip,
 .chip-sentence {
   padding-block: 8px;
   text-align: left;
