@@ -99,7 +99,7 @@ function SampleSheets() {
           <Tag>{categoryLabel("testing")}</Tag>
           <Tag tone="red">{daysLabel(3)}</Tag>
         </div>
-        <Stamp status="accepted" animate className="landing-stamp" />
+        <Stamp status="accepted" animate announce={false} className="landing-stamp" />
       </article>
     </div>
   );

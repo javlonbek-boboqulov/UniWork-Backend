@@ -25,6 +25,7 @@ import Earnings from "./pages/Earnings";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 
+import LiveAnnouncer from "./components/LiveAnnouncer";
 import { ProtectedLayout, RequireRole } from "./components/RouteGuards";
 import { setUnauthorizedHandler } from "./services/api";
 import { routeTitle } from "./services/pageTitle";
@@ -92,6 +93,7 @@ export default function App() {
       <UnauthorizedRedirect />
       <RouteTitle />
       <RouteFocus />
+      <LiveAnnouncer />
       <Routes>
         {/* Ommaviy sahifalar */}
         <Route path="/" element={<Home />} />
