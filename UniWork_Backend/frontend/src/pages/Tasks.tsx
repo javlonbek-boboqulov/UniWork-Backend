@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BriefcaseBusiness, RefreshCw, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BriefcaseBusiness, ChevronDown, RefreshCw, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+
+import QuickApply from "../components/QuickApply";
 
 import { Button, ButtonLink, EmptyState, Loader, Stamp, Tag } from "../components/ui";
 import { ApiError, api, errorMessage } from "../services/api";
+import { revealAndFocus } from "../services/reveal";
 import {
   CATEGORY_OPTIONS,
   categoryLabel,
@@ -61,6 +64,10 @@ export default function Tasks() {
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState("");
+  // The card whose application panel is open (one at a time).
+  const [applyOpen, setApplyOpen] = useState<number | null>(null);
+  // The card whose new stamp gets focus once it has rendered.
+  const revealId = useRef<number | null>(null);
 
   // Sets state only after the request answers, so the mount effect does
   // not set state synchronously; loadTasks (buttons) resets first.
@@ -126,6 +133,24 @@ export default function Tasks() {
     setBudgetFrom("");
     setBudgetTo("");
   }
+
+  function applied(created: MyApplication) {
+    setActionError("");
+    mine.remember(created);
+    setFresh((current) => new Set(current).add(created.task_id));
+    setApplyOpen(null);
+    revealId.current = created.task_id;
+  }
+
+  // The panel (and the button that had focus) is gone: focus the row that
+  // now holds the stamp and bring it into view, or the success happens
+  // above the viewport and focus falls to <body>.
+  useEffect(() => {
+    const id = revealId.current;
+    if (id === null || !mine.byTask.has(id)) return;
+    revealId.current = null;
+    revealAndFocus(document.getElementById(`task-${id}-status`));
+  }, [mine.byTask]);
 
   async function withdraw(application: MyApplication) {
     const task = tasks.find((item) => item.id === application.task_id);
@@ -339,7 +364,11 @@ export default function Tasks() {
                         {task.description || "Tavsif berilmagan."}
                       </p>
 
-                      <div className="tag-row">
+                      <div
+                        className="tag-row task-card-status"
+                        id={`task-${task.id}-status`}
+                        tabIndex={application ? -1 : undefined}
+                      >
                         <Tag>{categoryLabel(task.category)}</Tag>
                         <Tag tone={isShortDeadline(task.estimated_days) ? "red" : "default"}>
                           {daysLabel(task.estimated_days)}
@@ -383,13 +412,45 @@ export default function Tasks() {
                             )
                           ) : (
                             mine.loaded && (
-                              <ButtonLink to={`/tasks/${task.id}#ariza`} variant="accent" size="sm">
+                              <Button
+                                variant="accent"
+                                size="sm"
+                                className="apply-toggle"
+                                aria-expanded={applyOpen === task.id}
+                                aria-controls={`apply-${task.id}`}
+                                onClick={() => setApplyOpen((open) => (open === task.id ? null : task.id))}
+                              >
                                 Ariza berish
-                              </ButtonLink>
+                                <ChevronDown size={16} aria-hidden="true" />
+                              </Button>
                             )
                           )}
                         </div>
                       </div>
+
+                      {applyOpen === task.id && !application && (
+                        <div
+                          id={`apply-${task.id}`}
+                          className="task-card-apply"
+                          onKeyDown={(event) => {
+                            // A field that handles Escape itself ("Boshqa…") prevents the default.
+                            if (event.key !== "Escape" || event.defaultPrevented) return;
+                            event.preventDefault();
+                            setApplyOpen(null);
+                            document.querySelector<HTMLElement>(`[aria-controls="apply-${task.id}"]`)?.focus();
+                          }}
+                        >
+                          <QuickApply
+                            task={task}
+                            idPrefix={`apply-${task.id}`}
+                            onApplied={applied}
+                            onConflict={(message) => {
+                              setActionError(message);
+                              mine.reload();
+                            }}
+                          />
+                        </div>
+                      )}
                     </article>
                   </li>
                 );

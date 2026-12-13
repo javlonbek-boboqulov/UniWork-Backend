@@ -7,6 +7,9 @@ export type CurrentUser = {
   role: string;
   bio?: string | null;
   skills?: string | null;
+  university?: string | null;
+  /** 1-4: bachelor's year, 5-6: master's. */
+  study_year?: number | null;
   is_verified?: boolean;
   created_at?: string;
 };

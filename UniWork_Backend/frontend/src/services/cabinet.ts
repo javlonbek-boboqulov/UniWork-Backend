@@ -2,6 +2,7 @@
  * Pure helpers for the signed-in pages (dashboard, applications, earnings,
  * company tasks), kept out of the components so they can be tested.
  */
+import { studyInfo } from "./profileOptions";
 import type { ApplicationStatus } from "./statuses";
 import type { CompanyTask, StudentApplication } from "./tasks";
 
@@ -16,10 +17,25 @@ export function countByStatus(applications: { status: ApplicationStatus }[]): St
 export type ProfileCheck = { label: string; done: boolean };
 
 /** What a student still has to fill in; companies read the bio first. */
-export function profileChecklist(user: { full_name?: string | null; skills?: string | null; bio?: string | null }): ProfileCheck[] {
+export function profileChecklist(user: {
+  full_name?: string | null;
+  skills?: string | null;
+  bio?: string | null;
+  university?: string | null;
+  study_year?: number | null;
+}): ProfileCheck[] {
   const skills = (user.skills ?? "").split(",").map((skill) => skill.trim()).filter(Boolean);
+  const university = user.university?.trim() ?? "";
+  const year = user.study_year ?? null;
+  // Companies see "3-kurs · TATU" under the name, so both count as one item.
+  let study: ProfileCheck;
+  if (university && year) study = { label: `Universitet va kurs (${studyInfo(university, year)})`, done: true };
+  else if (university) study = { label: "Kurs ko'rsatilmagan", done: false };
+  else if (year) study = { label: "Universitet ko'rsatilmagan", done: false };
+  else study = { label: "Universitet va kurs ko'rsatilmagan", done: false };
   return [
     { label: "Ism va email", done: Boolean(user.full_name?.trim()) },
+    study,
     { label: skills.length ? `Ko'nikmalar (${skills.length} ta)` : "Ko'nikmalar yozilmagan", done: skills.length > 0 },
     { label: user.bio?.trim() ? "Bio yozilgan" : "Bio yozilmagan", done: Boolean(user.bio?.trim()) },
   ];

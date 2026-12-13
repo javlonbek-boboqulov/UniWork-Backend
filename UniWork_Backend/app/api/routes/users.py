@@ -79,6 +79,13 @@ def update_me(
             update_data["skills"].strip() if update_data["skills"] else None
         )
 
+    if "university" in update_data:
+        university = (update_data["university"] or "").strip()
+        current_user.university = university or None
+
+    if "study_year" in update_data:
+        current_user.study_year = update_data["study_year"]
+
     try:
         db.add(current_user)
         db.commit()

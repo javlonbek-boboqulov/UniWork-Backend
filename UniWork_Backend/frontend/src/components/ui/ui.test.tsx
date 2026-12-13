@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import { stampInfo, type StampStatus } from "../../services/statuses";
 import Button, { ButtonLink } from "./Button";
 import Card from "./Card";
+import ChoiceChips from "./ChoiceChips";
 import EmptyState from "./EmptyState";
 import Input, { TextArea } from "./Input";
+import SkillPicker from "./SkillPicker";
 import Stamp from "./Stamp";
 import Tag from "./Tag";
 
@@ -130,5 +132,74 @@ describe("EmptyState", () => {
 
   it("announces the error tone", () => {
     expect(html(<EmptyState title="Xato" tone="error" />)).toContain('role="alert"');
+  });
+});
+
+const noop = () => {};
+
+describe("ChoiceChips", () => {
+  const options = [
+    { value: "1", label: "1-kurs" },
+    { value: "2", label: "2-kurs" },
+  ];
+
+  it("renders a labelled group of pressable chips and a closed 'Boshqa' chip", () => {
+    const markup = html(<ChoiceChips id="year" label="Kurs" options={options} value="2" onChange={noop} />);
+    expect(markup).toContain('role="group"');
+    expect(markup).toContain('aria-labelledby="year-label"');
+    expect(markup).toMatch(/aria-pressed="false"[^>]*>1-kurs</);
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>2-kurs</);
+    expect(markup).toMatch(/aria-expanded="false"[^>]*>Boshqa…</);
+    expect(markup).not.toContain("year-other");
+  });
+
+  it("shows a typed value as its own pressed chip", () => {
+    const markup = html(
+      <ChoiceChips id="b" label="Byudjet" options={options} value="250" formatCustom={(v) => "$" + v} onChange={noop} />
+    );
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>\$250</);
+  });
+
+  it("marks every selected value when multiple, and can hide 'Boshqa'", () => {
+    const markup = html(
+      <ChoiceChips id="m" label="Gaplar" multiple options={options} value={["1", "2"]} otherLabel={null} onChange={noop} />
+    );
+    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(2);
+    expect(markup).not.toContain("Boshqa");
+  });
+});
+
+describe("SkillPicker", () => {
+  it("is an ARIA combobox tied to its listbox", () => {
+    const markup = html(<SkillPicker id="skills" label="Ko'nikmalar" value={[]} onChange={noop} />);
+    expect(markup).toContain('role="combobox"');
+    expect(markup).toContain('aria-controls="skills-list"');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toMatch(/id="skills-list" role="listbox"/);
+    expect(markup).toContain('for="skills"');
+  });
+
+  it("lists chosen skills as removable chips with a count", () => {
+    const markup = html(<SkillPicker id="s" label="K" value={["Python", "SQL"]} onChange={noop} />);
+    expect(markup).toContain('aria-label="Python: olib tashlash"');
+    expect(markup).toContain("2/20 ta tanlangan");
+  });
+
+  it("shows a chosen skill only once: as a chip above, not among the popular ones", () => {
+    const markup = html(
+      <SkillPicker id="s" label="K" value={["python"]} popular={["Python", "Go"]} onChange={noop} />
+    );
+    expect(markup.match(/: olib tashlash"/g)).toHaveLength(1);
+    expect(markup).not.toMatch(/Python: qo/i);
+    expect(markup).toContain('aria-label="python: olib tashlash"');
+    expect(markup).toContain('aria-label="Go: qo&#x27;shish"');
+    expect(markup).toContain(">Boshqa…<");
+  });
+
+  it("offers at most 12 popular skills", () => {
+    const popular = Array.from({ length: 30 }, (_, index) => `Skill ${index}`);
+    const markup = html(<SkillPicker id="s" label="K" value={[]} popular={popular} onChange={noop} />);
+    expect(markup.match(/: qo&#x27;shish"/g)).toHaveLength(12);
+    expect(markup).toContain("Mashhur ko&#x27;nikmalar");
   });
 });

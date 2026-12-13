@@ -647,12 +647,6 @@
   padding: 26px 28px;
 }
 
-.task-form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
 .task-form-actions,
 .form-actions {
   display: flex;
@@ -760,11 +754,13 @@ select.input {
     padding: 20px 16px;
   }
 
-  .task-form-row {
-    grid-template-columns: 1fr;
-  }
-
   .page-band-actions .profile-avatar {
     display: none;
   }
+}
+
+.candidate-study {
+  color: var(--ink-soft);
+  font-size: var(--fs-14);
+  font-weight: 600;
 }

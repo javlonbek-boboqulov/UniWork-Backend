@@ -360,3 +360,92 @@
   border-radius: var(--radius-control-sm);
   background: var(--grid);
 }
+
+/* ---------- ChoiceChips / SkillPicker ---------- */
+/* .chip itself lives in tasks.css (global); these are the form additions. */
+.chip:disabled {
+  cursor: not-allowed;
+  border-color: var(--ink-muted);
+}
+
+.chip-other {
+  border-style: dashed;
+}
+
+.chip-other[aria-expanded="true"] {
+  background: var(--paper);
+}
+
+.choice-other {
+  padding: 12px;
+  border-left: 3px solid var(--ink);
+  background: var(--paper);
+}
+
+.skill-chosen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-combobox {
+  position: relative;
+}
+
+.skill-options {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.skill-options li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border-radius: var(--radius-control-sm);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  cursor: pointer;
+}
+
+.skill-options li:hover,
+.skill-options li.active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.skill-section {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.skill-section-title {
+  color: var(--ink-muted);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* Form chips can hold a whole sentence: on a narrow screen it wraps inside
+   the chip, so it reads left-aligned with room above and below. */
+.choice-field .chip,
+.skill-picker .chip,
+.chip-sentence {
+  padding-block: 8px;
+  text-align: left;
+}

@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref, TextareaHTMLAttributes } from "react";
 
 type FieldShellProps = {
   id: string;
@@ -32,6 +32,7 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
   /** A control inside the field on the right, e.g. a show-password button. */
   trailing?: ReactNode;
+  ref?: Ref<HTMLInputElement>;
 };
 
 /** Label above a 48px input. The input itself is the hit area, not a wrapper. */
@@ -53,6 +54,7 @@ export default function Input({ id, label, hint, error, trailing, className = ""
 }
 
 type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  ref?: Ref<HTMLTextAreaElement>;
   id: string;
   label: string;
   hint?: string;

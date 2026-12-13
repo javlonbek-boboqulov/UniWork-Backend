@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import ApplicationState from "../components/ApplicationState";
-import { Button, ButtonLink, EmptyState, Loader, Tag, TextArea } from "../components/ui";
-import { ApiError, api, errorMessage } from "../services/api";
+import QuickApply from "../components/QuickApply";
+import { ButtonLink, EmptyState, Loader, Tag } from "../components/ui";
+import { api, errorMessage } from "../services/api";
+import { revealAndFocus } from "../services/reveal";
 import { useCurrentUser } from "../services/currentUser";
 import {
   categoryLabel,
@@ -32,9 +34,7 @@ export default function TaskDetails() {
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [coverLetter, setCoverLetter] = useState("");
   const [formError, setFormError] = useState("");
-  const [sending, setSending] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
 
@@ -55,26 +55,22 @@ export default function TaskDetails() {
     loadTask();
   }, [taskId]);
 
-  async function applyToTask(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError("");
-    setSending(true);
+  const applySection = useRef<HTMLElement>(null);
+  const reveal = useRef(false);
 
-    try {
-      const created = await api.post<MyApplication>(`/applications/tasks/${taskId}`, {
-        cover_letter: coverLetter,
-      });
-      // The form is replaced by the stamp: a second submit cannot happen.
-      mine.remember(created);
-      setFresh(true);
-      setCoverLetter("");
-    } catch (err) {
-      setFormError(errorMessage(err, "Ariza yuborilmadi."));
-      // Already applied (another tab, a double click): show that state.
-      if (err instanceof ApiError && err.status === 409) mine.reload();
-    } finally {
-      setSending(false);
-    }
+  // The panel is replaced by the stamp: focus the section that holds it.
+  useEffect(() => {
+    if (!reveal.current || !application) return;
+    reveal.current = false;
+    revealAndFocus(applySection.current);
+  }, [application]);
+
+  function applied(created: MyApplication) {
+    reveal.current = true;
+    setFormError("");
+    // The panel is replaced by the stamp: a second submit cannot happen.
+    mine.remember(created);
+    setFresh(true);
   }
 
   async function withdraw(current: MyApplication) {
@@ -165,7 +161,7 @@ export default function TaskDetails() {
 
         <aside className="task-detail-side" id="ariza">
           {isStudent && (
-            <section className="sheet task-apply">
+            <section className="sheet task-apply" ref={applySection} tabIndex={-1} aria-labelledby="apply-title">
               <h2 id="apply-title">Ariza</h2>
 
               {!mine.loaded ? (
@@ -190,22 +186,15 @@ export default function TaskDetails() {
                   )}
                 </>
               ) : task.status === "open" ? (
-                <form onSubmit={applyToTask} className="task-apply-form">
-                  <TextArea
-                    id="cover-letter"
-                    label="Kompaniyaga xabaringiz"
-                    hint="Nima uchun aynan siz bu topshiriqni bajara olasiz?"
-                    value={coverLetter}
-                    onChange={(event) => setCoverLetter(event.target.value)}
-                    placeholder="Tajribangiz va qancha vaqtda bajarishingizni yozing..."
-                    rows={6}
-                    required
-                  />
-                  <Button type="submit" variant="accent" block disabled={sending}>
-                    <Send size={18} aria-hidden="true" />
-                    {sending ? "Yuborilmoqda..." : "Ariza yuborish"}
-                  </Button>
-                </form>
+                <QuickApply
+                  task={task}
+                  idPrefix="apply"
+                  onApplied={applied}
+                  onConflict={(message) => {
+                    setFormError(message);
+                    mine.reload();
+                  }}
+                />
               ) : (
                 <p className="task-apply-lead">Bu topshiriq hozir arizalar qabul qilmaydi.</p>
               )}

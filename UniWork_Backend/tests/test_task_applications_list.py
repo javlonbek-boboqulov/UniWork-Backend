@@ -54,6 +54,8 @@ def test_owner_sees_applicant_summary(client):
         "full_name": "Test student",
         "skills": "Python, FastAPI",
         "bio": "Third-year CS student.",
+        "university": None,
+        "study_year": None,
     }
 
 
