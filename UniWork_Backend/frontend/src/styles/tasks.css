@@ -468,6 +468,13 @@
   gap: 12px;
 }
 
+/* How the work is paid, right above "Ariza yuborish" on the task page. */
+.quick-apply-payment {
+  color: var(--ink-soft);
+  font-size: var(--fs-14);
+  line-height: 1.45;
+}
+
 /* Task page, desktop: the panel is taller than the screen, so the send
    bar sticks to the bottom edge with the panel's own background. On
    phones (one column) it stays in the normal flow. */

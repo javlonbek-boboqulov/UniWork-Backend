@@ -5,6 +5,7 @@ import { RotateCcw, Send } from "lucide-react";
 import { Button, ChoiceChips, TextArea } from "./ui";
 import { ApiError, api, errorMessage } from "../services/api";
 import {
+  PAYMENT_NOTE,
   PHRASE_OPTIONS,
   START_OPTIONS,
   composeCoverLetter,
@@ -27,6 +28,8 @@ type QuickApplyProps = {
    * shows the message.
    */
   onConflict: (message: string) => void;
+  /** Say next to the submit button how the work is paid (the task page). */
+  paymentNote?: boolean;
 };
 
 const COVER_LETTER_MAX = 5000;
@@ -36,7 +39,7 @@ const COVER_LETTER_MAX = 5000;
  * days, ready phrases. The letter is composed from them and stays editable;
  * once the student edits it, the picks no longer overwrite it.
  */
-export default function QuickApply({ task, idPrefix, onApplied, onConflict }: QuickApplyProps) {
+export default function QuickApply({ task, idPrefix, onApplied, onConflict, paymentNote }: QuickApplyProps) {
   const { user } = useCurrentUser();
   const location = useLocation();
   const profileLink = `/profile?next=${encodeURIComponent(location.pathname + location.search)}`;
@@ -160,7 +163,14 @@ export default function QuickApply({ task, idPrefix, onApplied, onConflict }: Qu
           desktop (styles/tasks.css), so sending never needs a scroll. */}
       <div className="quick-apply-submit">
         {error && <p className="notice notice-error" role="alert">{error}</p>}
-        <Button type="submit" variant="accent" block disabled={sending}>
+        {paymentNote && <p className="quick-apply-payment" id={id("payment")}>{PAYMENT_NOTE}</p>}
+        <Button
+          type="submit"
+          variant="accent"
+          block
+          disabled={sending}
+          aria-describedby={paymentNote ? id("payment") : undefined}
+        >
           <Send size={18} aria-hidden="true" />
           {sending ? "Yuborilmoqda..." : "Ariza yuborish"}
         </Button>

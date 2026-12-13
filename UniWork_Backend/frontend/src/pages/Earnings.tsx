@@ -6,6 +6,7 @@ import PageBand from "../components/PageBand";
 import StatStrip from "../components/StatStrip";
 import { ButtonLink, EmptyState, Loader, Tag, type TagTone } from "../components/ui";
 import { api, errorMessage } from "../services/api";
+import { PAYMENT_DIRECT } from "../services/application";
 import { type LedgerState, ledgerRows, ledgerTotals } from "../services/cabinet";
 import { formatDate, formatPrice } from "../services/labels";
 import type { StudentApplication } from "../services/tasks";
@@ -101,7 +102,7 @@ export default function Earnings() {
               <h2 id="explain-title">Holatlar nimani bildiradi</h2>
               <p><strong>Ish jarayonda</strong>: arizangiz qabul qilingan, kompaniya natijani kutmoqda.</p>
               <p><strong>Bajarildi</strong>: kompaniya topshiriqni yakunladi. Summa topshiriq byudjeti.</p>
-              <p><strong>Onlayn to'lov</strong>: hali ulanmagan. To'lov kompaniya bilan to'g'ridan-to'g'ri kelishiladi.</p>
+              <p><strong>Onlayn to'lov</strong>: hali ulanmagan. {PAYMENT_DIRECT}</p>
             </section>
           </>
         )}

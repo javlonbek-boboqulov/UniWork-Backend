@@ -189,6 +189,7 @@ export default function TaskDetails() {
                 <QuickApply
                   task={task}
                   idPrefix="apply"
+                  paymentNote
                   onApplied={applied}
                   onConflict={(message) => {
                     setFormError(message);

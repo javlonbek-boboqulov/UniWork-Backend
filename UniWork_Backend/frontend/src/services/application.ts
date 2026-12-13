@@ -126,3 +126,7 @@ export function composeCoverLetter({ matchedSkills: skills = [], start, days, ph
   if (!paragraphs.length) return "";
   return ["Assalomu alaykum!", ...paragraphs].join("\n\n");
 }
+
+/** How a task is paid; the same words as the note on the earnings page. */
+export const PAYMENT_DIRECT = "To'lov kompaniya bilan to'g'ridan-to'g'ri kelishiladi.";
+export const PAYMENT_NOTE = `${PAYMENT_DIRECT} UniWork onlayn to'lov qilmaydi.`;
